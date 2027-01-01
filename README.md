@@ -38,5 +38,5 @@ Zapis jest lokalny dla przeglądarki i urządzenia. Wyczyszczenie danych strony 
 
 Wdrożenie produkcyjne opisuje [konfiguracja GitHub Actions i Nginx](deploy/README.md).
 
-Wejdź w **Tryb testowy** z linku pod grą lub otwórz adres z `?test=1`. Przycisk **Reset testowy** pojawi się u góry obok ekwipunku i po potwierdzeniu wyczyści zapis oraz rozmowę z kapitanem na tym urządzeniu.
+Tymczasowy przycisk **Reset testowy** jest u góry obok ekwipunku. Po potwierdzeniu czyści zapis gry i rozmowę z kapitanem na tym urządzeniu.
 

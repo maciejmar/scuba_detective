@@ -120,5 +120,4 @@ footer { padding: 8px 0; text-align: center; }
 }
 .topbar-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 #test-reset {border-color:#ca9165;background:#422b2a;color:#ffe1cc}
-#test-mode-link {color:#bfeffa;text-underline-offset:2px;white-space:nowrap}
 #test-reset:disabled {opacity:.55}
