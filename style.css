@@ -118,5 +118,7 @@ footer { padding: 8px 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .conversation-portrait canvas {animation:none}
 }
-#test-reset:not([hidden]) {display:block;margin:10px auto 0;padding:7px 12px;border:1px solid #ca9165;border-radius:8px;background:#422b2a;font-size:.85rem}
+.topbar-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#test-reset {border-color:#ca9165;background:#422b2a;color:#ffe1cc}
+#test-mode-link {color:#bfeffa;text-underline-offset:2px;white-space:nowrap}
 #test-reset:disabled {opacity:.55}

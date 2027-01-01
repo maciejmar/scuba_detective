@@ -25,7 +25,7 @@ const storage = new Map();
 const sandbox = {
   document: { getElementById: element, querySelectorAll: () => [], addEventListener() {}, createElement: element },
   window: { addEventListener() {} },
-  URLSearchParams, location:{search:""}, navigator: {}, performance: { now: () => 0 },
+  URL, URLSearchParams, location:{search:"",href:"http://localhost/"}, navigator: {}, performance: { now: () => 0 },
   localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
   Image: class { async decode() {} complete = true; naturalWidth = 457; naturalHeight = 187; },
   requestAnimationFrame() {},

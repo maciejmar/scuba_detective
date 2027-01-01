@@ -452,11 +452,30 @@ for(const type of ["pointercancel","lostpointercapture"]){
 kickButton.addEventListener("contextmenu",e=>e.preventDefault());
 kickButton.addEventListener("click",e=>{ if(e.detail===0) attack("kick"); });
 const resetButton=$("test-reset");
-const testMode=new URLSearchParams(location.search).get("test")==="1";
-resetButton.hidden=!testMode;
+const testModeLink=$("test-mode-link");
+function isTestMode(){
+  return new URLSearchParams(location.search).get("test")==="1";
+}
+function updateTestMode(){
+  const enabled=isTestMode();
+  const next=new URL(location.href);
+  if(enabled) next.searchParams.delete("test");
+  else next.searchParams.set("test","1");
+  resetButton.hidden=!enabled;
+  testModeLink.href=next.href;
+  testModeLink.textContent=enabled?"Wyjdź z trybu testowego":"Tryb testowy";
+}
+testModeLink.addEventListener("click",event=>{
+  if(event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  history.replaceState(history.state,"",testModeLink.href);
+  updateTestMode();
+  if(isTestMode()) resetButton.focus();
+});
+updateTestMode();
 
 resetButton.addEventListener("click",async ()=>{
-  if(!testMode || !ready || resetting) return;
+  if(!isTestMode() || !ready || resetting) return;
   if(!window.confirm("Rozpocząć od nowa i wyczyścić zapis gry na tym urządzeniu?")) return;
   resetting=true;
   resetButton.disabled=true;
