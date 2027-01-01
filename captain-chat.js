@@ -64,7 +64,10 @@ const captainChat = (() => {
     }
   });
   document.getElementById("captain-close").addEventListener("click",()=>panel.close());
-  panel.addEventListener("close",()=>{held.clear();});
+  panel.addEventListener("close",()=>{
+    conversationPortraits.stop();
+    held.clear();
+  });
   return {
     get open(){return panel.open;},
     show(){
@@ -75,6 +78,7 @@ const captainChat = (() => {
       vx=vy=0;
       render();
       panel.showModal();
+      conversationPortraits.start();
       if(!conversation.finished) input.focus();
     }
   };
