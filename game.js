@@ -32,7 +32,7 @@ for (const name of ["reef", "deep", "wreck", "scroll", "compass", "tube", "key"]
 }
 
 function initialState() {
-  return { room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
+  return { hp:3, sharkHP:6, spears:[], room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
 }
 
 function load(saved) {
@@ -41,6 +41,9 @@ function load(saved) {
     if (!saved || !Object.hasOwn(rooms,saved.room) || !Array.isArray(saved.collected)) return initialState();
     return {
       room: saved.room,
+      hp: Number.isInteger(saved.hp) && saved.hp>=0 && saved.hp<=3 ? saved.hp : 3,
+      sharkHP: Number.isInteger(saved.sharkHP) && saved.sharkHP>=0 && saved.sharkHP<=6 ? saved.sharkHP : 6,
+      spears: Array.isArray(saved.spears) ? saved.spears.slice(0,3) : [],
       equipped: saved.collected.includes(saved.equipped) ? saved.equipped : null,
       x: Math.max(75, Math.min(W - 75, Number(saved.x) || 370)),
       y: Math.max(115, Math.min(H - 85, Number(saved.y) || 495)),
@@ -83,7 +86,7 @@ function atBase() {
 }
 
 function interact() {
-  if(!ready || !$("inventory").hidden) return;
+  if(!ready || !state.hp || !$("inventory").hidden) return;
   if(hatchNear()) { moveTo("cabin",150); return; }
   const item = itemNear();
   if (item) {
@@ -97,7 +100,8 @@ function interact() {
   }
   if (atBase()) {
     state.oxygen = 100;
-    showMessage("Uzupełniono tlen w bazie nurka.");
+    state.hp=3;
+    showMessage("Uzupełniono tlen i zdrowie.");
     save();
     updateUI();
     return;
@@ -117,13 +121,14 @@ function moveTo(room, x) {
   state.room = room;
   state.x = x;
   state.y = Math.max(160, Math.min(680, state.y));
+  shark.reset();
   save();
   updateUI();
   showMessage(rooms[room].name, 1.6);
 }
 
 function update(dt, time) {
-  if (!$("inventory").hidden) return;
+  if (!state.hp || !$("inventory").hidden) return;
   const dx = Number(held.has("right")) - Number(held.has("left"));
   const dy = Number(held.has("down")) - Number(held.has("up"));
   swimming = dx !== 0 || dy !== 0;
@@ -139,6 +144,7 @@ function update(dt, time) {
   state.oxygen = Math.max(0, state.oxygen - dt * (swimming ? 0.95 : 0.42));
   if (state.oxygen === 0) {
     diver.reset(facing);
+    shark.reset();
     state.room = "reef";
     state.x = 130;
     state.y = 510;
@@ -151,6 +157,7 @@ function update(dt, time) {
   if (state.x > W + 22 && room.right) moveTo(room.right, 66);
   else if (state.x < -22 && room.left) moveTo(room.left, state.room==="cabin" ? 650 : W - 66);
   else state.x = Math.max(room.left ? -24 : 70, Math.min(room.right ? W + 24 : W - 70, state.x));
+  shark.update(dt);
   if (time - lastSave > 10000) { save(); lastSave = time; }
   const oxygenText = `${Math.ceil(state.oxygen)}%`;
   if ($("oxygen").textContent !== oxygenText) $("oxygen").textContent = oxygenText;
@@ -215,6 +222,7 @@ function draw(time,dt) {
     ctx.shadowBlur = 0;
     if (Math.hypot(object.x - state.x, object.y - state.y) < 105) drawLabel(`E · ${object.label}`, object.x, object.y - 56, true);
   }
+  shark.draw();
   harpoon.draw(dt);
   diver.draw(dt,vx,vy);
   if(state.equipped==="compass"){
@@ -227,6 +235,11 @@ function draw(time,dt) {
 }
 
 function updateUI() {
+  $("health").textContent="♥ "+state.hp+"/3";
+  $("enemy").hidden=state.room!=="wreck" || !state.sharkHP;
+  $("enemy").textContent="Rekin "+state.sharkHP+"/6";
+  $("death").hidden=!!state.hp;
+  $("inventory-toggle").disabled=!state.hp;
   $("fire").hidden=state.equipped!=="harpoon";
   $("room-name").textContent = rooms[state.room].name;
   $("oxygen").textContent = `${Math.ceil(state.oxygen)}%`;
@@ -275,14 +288,32 @@ function frame(time) {
   }
   const dt = elapsed<=0 || elapsed>=.25 ? 0 : frameStep;
   update(dt, time);
-  draw(time,$("inventory").hidden?dt:0);
+  draw(time,state.hp && $("inventory").hidden?dt:0);
   if (time > messageUntil) $("message").classList.remove("visible");
   requestAnimationFrame(frame);
 }
 
 const keyMap = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
+function attack(kind){
+  if(ready && state.hp && $("inventory").hidden) diver.attack(kind);
+}
+for(const button of document.querySelectorAll("[data-attack]")){
+  button.addEventListener("click",()=>attack(button.dataset.attack));
+}
+$("restart").addEventListener("click",()=>{
+  if(state.hp) return;
+  state.hp=3;
+  state.oxygen=100;
+  vx=vy=0;
+  facing=1;
+  state.y=510;
+  moveTo("reef",130);
+});
 document.addEventListener("keydown", (event) => {
+  if(!state.hp) return;
+  const strike={KeyJ:"left",KeyK:"right",KeyL:"kick"}[event.code];
+  if(strike && !event.repeat) attack(strike);
   if(event.code==="Escape") $("inventory").hidden=true;
   if(event.code==="Space" && !$("inventory").hidden) return;
   if(state.equipped==="harpoon" && ["KeyF","Space"].includes(event.code)){
@@ -310,6 +341,7 @@ $("inventory-toggle").addEventListener("click", () => { $("inventory").hidden = 
 $("inventory-close").addEventListener("click", () => { $("inventory").hidden = true; });
 Promise.all([progress.read(SAVE_KEY),images.harpoon.decode().catch(()=>{})]).then(([saved])=>{
   state=load(saved);
+  shark.reset();
   diver.warmUp();
   ctx.clearRect(0,0,W,H);
   drawBackground(0);

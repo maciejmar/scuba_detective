@@ -14,12 +14,13 @@
   <main class="app">
     <header class="topbar">
       <div><strong>SCUBA DIVE</strong><span id="room-name">Rafa</span></div>
-      <div class="meters"><span>TLEN <b id="oxygen">100%</b></span><span>SKARBY <b id="treasures">0</b></span></div>
+      <div class="meters"><span id="health"></span><span id="enemy" hidden></span><span>TLEN <b id="oxygen">100%</b></span><span>SKARBY <b id="treasures">0</b></span></div>
       <button id="inventory-toggle" type="button" aria-label="Otwórz ekwipunek">Ekwipunek <b id="item-count">0</b></button>
     </header>
     <div class="stage">
       <canvas id="game" width="1152" height="768" aria-label="Gra Scuba Dive"></canvas>
       <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div id="death" hidden><h2>Nurek zginął</h2><button id="restart">Wróć do bazy</button></div>
       <div class="touch-controls" aria-label="Sterowanie dotykowe">
         <div class="dpad">
           <button data-dir="up" class="up" aria-label="Płyń w górę">▲</button>
@@ -31,6 +32,11 @@
         <button id="touch-action" class="action" type="button">UŻYJ</button>
       </div>
     </div>
+    <div class="combat">
+      <button data-attack="left">J · Lewa pięść</button>
+      <button data-attack="right">K · Prawa pięść</button>
+      <button data-attack="kick">L · Kopnięcie</button>
+    </div>
     <aside id="inventory" class="inventory" hidden>
       <div class="panel-title"><h2>Ekwipunek</h2><button id="inventory-close" type="button" aria-label="Zamknij ekwipunek">×</button></div>
       <div id="inventory-items" class="inventory-items"></div>
@@ -39,6 +45,7 @@
     <footer>WASD / strzałki: pływanie · E: interakcja · F / spacja: strzał · I: ekwipunek · dotyk: przyciski na ekranie</footer>
   </main>
   <script src="storage.js" defer></script>
+  <script src="shark.js" defer></script>
   <script src="harpoon.js" defer></script>
   <script src="diver.js" defer></script>
   <script src="wreck.js" defer></script>

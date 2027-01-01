@@ -32,10 +32,10 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-sandbox.harpoon={draw(){},fire(){}};
+sandbox.harpoon={draw(){},fire(){},reset(){}};
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
-for(const file of ["storage.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
+for(const file of ["storage.js","shark.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{
 assert.equal(vm.runInContext("ready",sandbox),true);
 vm.runInContext("frame(16)", sandbox);
@@ -53,5 +53,21 @@ vm.runInContext("state.x=785; state.y=455; interact(); moveTo('wreck',650); move
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");
 vm.runInContext("state.x=850; state.y=576; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected.includes("treasure"), true);
+// A stationary diver takes exactly one damage per attack, even at 120 Hz.
+vm.runInContext("moveTo('wreck',200)",sandbox);
+for(const expected of [2,1,0]){
+  vm.runInContext("for(let i=0,hp=state.hp;i<720&&state.hp===hp;i++) shark.update(1/120)",sandbox);
+  assert.equal(vm.runInContext("state.hp",sandbox),expected);
+  vm.runInContext("shark.update(.1)",sandbox);
+  assert.equal(vm.runInContext("state.hp",sandbox),expected);
+}
+assert.equal(vm.runInContext("load(JSON.parse(localStorage.getItem(SAVE_KEY))).hp",sandbox),0);
+vm.runInContext("state.hp=3;shark.reset()",sandbox);
+for(const expected of [4,2,0]){
+  vm.runInContext("shark.hit(930,state.y,'shot',0)",sandbox);
+  assert.equal(vm.runInContext("state.sharkHP",sandbox),expected);
+}
+assert.equal(vm.runInContext("state.spears.length",sandbox),3);
+assert.equal(vm.runInContext("shark.hit(930,state.y,'shot',0)",sandbox),false);
 console.log("PWA smoke test passed: startup, pickup, gate, transition, treasure, save");
 });

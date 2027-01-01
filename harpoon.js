@@ -3,7 +3,7 @@ const harpoon = (() => {
   let shot, requested=false, cooldown=0, flash=0, clock=0;
   const particles=[];
   function fire() {
-    if (!cooldown && state.equipped==="harpoon" && $("inventory").hidden) requested=true;
+    if (state.hp && !diver.fighting && !cooldown && state.equipped==="harpoon" && $("inventory").hidden) requested=true;
   }
   function burst(x,y,n) {
     for(let i=0;i<n;i++){
@@ -94,7 +94,10 @@ const harpoon = (() => {
       ctx.fillRect(-115,-1.5,105,3);
       if(images.harpoon.naturalWidth) ctx.drawImage(images.harpoon,9,0,71,6,-70,-4,71,6);
       ctx.restore();
-      if(state.room==="reef" && Math.hypot(s.x-tx,s.y-ty)<29){
+      if(dt && shark.hit(s.x,s.y,"shot",s.angle)){
+        burst(s.x,s.y,15);
+        shot=null;
+      } else if(state.room==="reef" && Math.hypot(s.x-tx,s.y-ty)<29){
         flash=.32;
         showMessage("Cel trafiony!",1);
         burst(tx,ty,24);

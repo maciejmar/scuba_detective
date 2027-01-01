@@ -44,6 +44,24 @@ const diver = (() => {
     hips=1-2*smooth(.86,1.62,t);
   }
   let bubbles = [];
+  let strike=null, wind=0, extension=0;
+  function attack(kind){
+    if(strike || progress) return;
+    strike={kind,age:0,duration:kind==="kick" ? .76:.45,hit:false};
+  }
+  function animateStrike(dt){
+    if(!strike) return;
+    strike.age+=dt;
+    const u=strike.age/strike.duration;
+    wind=smooth(0,.26,u)*(1-smooth(.26,.55,u));
+    extension=smooth(.22,.55,u)*(1-smooth(.56,1,u));
+    if(u>=1) strike=null;
+  }
+  function contact(x,y,kind){
+    if(!strike || strike.hit || extension<.78 || !$("inventory").hidden) return;
+    const point=ctx.getTransform().transformPoint({x,y});
+    strike.hit=shark.hit(point.x,point.y,kind);
+  }
   function paint(d, fill, width = 1.5, stroke = ink) {
     if (!paths.has(d)) paths.set(d, new Path2D(d));
     const path = paths.get(d);
@@ -86,22 +104,25 @@ const diver = (() => {
     const p = phase + (far ? Math.PI : 0);
     const swing = .12 + .25*effort;
     const spread=(far?-1:1)*(1-hips*hips);
-    joint(-5,(far ? 0 : hips)+spread*6,(-.12+swing*Math.sin(p))*stroke*hips-
+    const kick=!far && strike?.kind==="kick";
+    const lift=kick ? wind*1.6+extension*1.92 : 0;
+    joint(-5,(far ? 0 : hips)+spread*6,-lift+(-.12+swing*Math.sin(p))*stroke*hips*(kick?1-extension:1)-
       (far?1.52:1.82)*tuck*hips-spread*.13);
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
     paint("M6 -7 C-5 -14 -18 -9 -27 -6 L-39 -4 Q-45 0 -39 5 C-25 5 -19 10 -5 9 Q9 10 6 -7Z",neoprene(-10,8),1);
     paint("M0 -8 C-13 -12 -20 -6 -32 -5 L-29 1 Q-14 -4 -8 3 L0 5Z",suit,0);
     paint("M-12 -6 Q-21 -6 -27 -3",null,.9,far?rubber:"#fff5a8");
-    joint(-37,0,(.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips);
+    joint(-37,0,kick ? wind*1.9+(1-extension)*(.32+.29*Math.sin(p-1.42)) : (.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips);
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
     paint("M5 0 Q1 3 -5 1 L-8 5 Q1 9 5 5Z",rubber,1);
     paint("M-1 4 L-5 4 M-19 -3 L-20 1",null,.85,"#9cc6c6");
-    joint(-31,0,(-.18+.20*Math.sin(p-2.45))*stroke*hips+.42*tuck*hips);
+    joint(-31,0,kick ? (-.18+.20*Math.sin(p-2.45))*(1-extension) : (-.18+.20*Math.sin(p-2.45))*stroke*hips+.42*tuck*hips);
     paint("M4 -4 Q-2 -8 -12 -4 L-17 1 L-9 5 L5 3Z",neoprene(-5,4),1);
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
-    joint(-10,0,.18*Math.sin(p-2.95)*stroke*hips-.32*tuck*hips);
+    joint(-10,0,kick ? .18*Math.sin(p-2.95)*(1-extension) : .18*Math.sin(p-2.95)*stroke*hips-.32*tuck*hips);
+    if(kick) contact(-34,0,"kick");
     paint("M2 -4 C-11 -6 -22 -12 -39 -9 L-35 -3 L-41 4 Q-19 2 -1 5Z",neoprene(-10,5),1);
     paint("M-4 -3 Q-20 -9 -36 -8 L-33 -5 Q-19 -6 -4 -1Z M-5 2 L-35 1 L-37 3 L-6 4Z",far?"#269ca3":gold,0);
     paint("M-9 0 L-29 -2",null,.85,"#6997a8");
@@ -187,13 +208,14 @@ const diver = (() => {
       (far ? .45:1.04)+wave*.16-stretch*.68-effort*.22;
     const sweep=armed ? 1.18 : 1.85;
     const spread=(far?-1:1)*(1-shoulders*shoulders);
-    const a=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*shoulders+spread*.34;
+    const punch=strike?.kind===(far?"left":"right");
+    const a=punch ? relaxed*(1-extension)+wind*1.27+extension*(far ? .09 : .21) : (relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*shoulders+spread*.34;
     joint(37,2*shoulders+spread*9,a);
     const suit=far?"#be770f":yellow(-8,7);
     paint("M-6 -4 Q-2 -11 8 -7 Q14 -5 25 -4 Q30 1 24 5 L13 5 Q-8 10 -6 -4Z",suit,1);
     paint("M-6 -3 Q-4 -9 3 -8 L7 -6 Q0 -3 2 6 Q-8 6 -6 -3Z",rubber,.7);
     paint("M6 -5 L8 4 M9 -5 L11 4",null,1.3,ink);
-    const bend=armed ? -a+(far ? .28:-.13)*shoulders :
+    const bend=punch ? -.8*(1-extension)-wind*.97 : armed ? -a+(far ? .28:-.13)*shoulders :
       (-.85+.15*wave+stretch*.53)*(1-glide*.65)*shoulders;
     joint(24,0,bend*(1-tuck)-1.4*tuck*shoulders);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
@@ -205,13 +227,16 @@ const diver = (() => {
       harpoon.mount(aimReady,shoulders);
       ctx.restore();
     }
-    paint(armed ? "M-4 -3 L1 -5 Q6 -5 6 -2 L5 3 Q3 6 -5 3Z" :
+    if(punch) contact(5,0,"punch");
+    paint(armed || punch ? "M-4 -3 L1 -5 Q6 -5 6 -2 L5 3 Q3 6 -5 3Z" :
       "M-4 -3 L2 -5 L6 -5 L5 -3 Q14 -3 11 1 Q8 5 -4 3Z",neoprene(-5,4),1);
     paint("M0 -3 L3 -3 M0 -1 L4 -1",null,.7,"#7da2aa");
     ctx.restore();
   }
 
   function draw(dt, vx, vy, armed=state.equipped==="harpoon") {
+    animateStrike(dt);
+    if(strike) armed=false;
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
     effort += (speed-effort)*(1-Math.exp(-6*dt));
     phase += dt*(1.6+stroke*(.6+effort*5.5));
@@ -221,11 +246,13 @@ const diver = (() => {
     const t=progress*turnSeconds;
     const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.44,t)-smooth(1.21,turnSeconds,t));
     ctx.save();
-    ctx.translate(state.x,state.y+bob+10*tuck);
+    ctx.translate(state.x+shark.recoil,state.y+bob+10*tuck);
     ctx.scale(facingSide,1);
     ctx.rotate(rotation);
     // Rotate about the folded body's centre. Roll onto the stomach as the fins extend.
     ctx.rotate(trim);
+    if(strike?.kind==="kick") ctx.rotate(-wind*.62-extension*1.22);
+    else if(strike) ctx.translate(17*extension-7*wind,0);
     ctx.translate(-14*tuck,-13*tuck*roll);
     ctx.lineJoin = "round";
     ctx.lineCap="round";
@@ -255,6 +282,7 @@ const diver = (() => {
     ctx.restore();
   }
   function drive(dt,direction) {
+    if(strike) return .28;
     advanceTurn(dt,direction);
     if (!progress) return 1;
     const t=progress*turnSeconds;
@@ -275,8 +303,10 @@ const diver = (() => {
     progress=tuck=glide=rotation=turnRate=0;
     stroke=hips=shoulders=roll=1;
     facingSide=direction;
+    strike=null;
+    wind=extension=0;
     bubbles=[];
     harpoon.reset();
   }
-  return {draw,drive,warmUp,reset,grab(){reach=1;}};
+  return {draw,drive,warmUp,reset,attack,get fighting(){return !!strike;},grab(){reach=1;}};
 })();
