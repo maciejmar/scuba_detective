@@ -4,8 +4,8 @@ GitHub Actions testuje grę na pull requestach i po zmianach w `master`. Po wł�
 
 ## Przygotowanie serwera
 
-1. Użyj dedykowanego konta SSH bez uprawnień administratora. Dodaj do jego `authorized_keys` publiczny klucz przeznaczony dla Actions. Nadaj temu kontu prawo zapisu wyłącznie do katalogu wdrożenia, np. `/var/www/scuba-detective`. Nginx musi mieć prawo do odczytu plików i przejścia przez katalogi.
-2. Ustaw katalog dokumentów subdomeny na `/var/www/scuba-detective/current`. Gdy zarządzasz bezpośrednio Nginx, użyj skryptu konfiguracji HTTPS opisanego niżej. Jeżeli wybierzesz inny katalog, zmień zarówno konfigurację Nginx, jak i zmienną `DEPLOY_ROOT`.
+1. Umieść `ssh-publish.sh` oraz `install-release.sh` w jednym prywatnym katalogu konta wdrożeniowego. Dodaj do jego `authorized_keys` dedykowany klucz Actions z opcjami `restrict,command="/bin/bash /pełna/ścieżka/ssh-publish.sh"`. Klucz przyjmuje wyłącznie paczkę statycznych plików gry i nie otwiera powłoki. Konto musi mieć prawo zapisu do `/var/www/scuba-detective`, a Nginx musi móc odczytać wydanie.
+2. Ustaw katalog dokumentów subdomeny na `/var/www/scuba-detective/current`. Gdy zarządzasz bezpośrednio Nginx, użyj skryptu konfiguracji HTTPS opisanego niżej. Jeżeli wybierzesz inny katalog, zmień go zarówno w konfiguracji Nginx, jak i w serwerowym skrypcie `ssh-publish.sh`.
 3. Skonfiguruj HTTPS zgodnie z poniższą instrukcją. Jeśli katalog `current` jeszcze nie istnieje, strona może odpowiadać 404 do pierwszego wdrożenia.
 
 ## Certbot i automatyczne odnawianie
@@ -29,7 +29,6 @@ W **Settings → Secrets and variables → Actions** dodaj:
 | Rodzaj | Nazwa | Wartość |
 | --- | --- | --- |
 | Variable | `DEPLOY_USER` | Nazwa dedykowanego konta SSH |
-| Variable | `DEPLOY_ROOT` | Katalog bazowy, np. `/var/www/scuba-detective` |
 | Secret | `DEPLOY_SSH_KEY` | Prywatny klucz dedykowany tylko temu wdrożeniu |
 | Secret | `DEPLOY_KNOWN_HOSTS` | Zweryfikowany wpis `[95.158.64.196]:2222 typ_klucza klucz_publiczny_serwera` |
 | Variable | `DEPLOY_ENABLED` | `true` po przygotowaniu serwera i poprawnego HTTPS |
