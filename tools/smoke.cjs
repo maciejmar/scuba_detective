@@ -32,6 +32,7 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
+sandbox.captainChat={open:false,show(){}};
 sandbox.harpoon={draw(){},fire(){},reset(){}};
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};

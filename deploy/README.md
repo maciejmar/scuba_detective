@@ -36,3 +36,9 @@ W **Settings → Secrets and variables → Actions** dodaj:
 Klucz hosta zweryfikuj w konsoli serwera lub panelu dostawcy. Nie przesyłaj klucza prywatnego w komunikatorze. Następnie w zakładce **Actions → Scuba Detective CI/CD** uruchom workflow z gałęzi `master`. Kolejne zmiany w tej gałęzi wdrożą się automatycznie.
 
 Do ręcznego cofnięcia na serwerze wskaż w `current` wybrany poprzedni katalog z `releases`. Poprzednie wydania pozostają na serwerze do ręcznego uporządkowania.
+
+## Rozmowa z kapitanem
+
+API kapitana jest oddzielną usługą użytkownika, ograniczoną do `127.0.0.1:8357`. Wysyła rozmowę wyłącznie do lokalnego Ollama z modelem `gemma3:latest`. Zapisuje numer odkrytego fragmentu, bez treści rozmów, w SQLite w `~/.local/state/scuba-captain/`. PWA przechowuje transkrypt w przeglądarce.
+
+Umieść `server/captain.py` w `~/.local/lib/scuba-captain/` i `deploy/scuba-captain.service` w `~/.config/systemd/user/`. Uruchom `systemctl --user daemon-reload` oraz `systemctl --user enable --now scuba-captain.service`. Zmiany backendu wymagają ponownego skopiowania skryptu i restartu tej usługi. Przy istniejącym hoście HTTPS uruchom raz `sudo bash deploy/enable-captain-proxy.sh`, by włączyć publiczną ścieżkę API tylko dla subdomeny gry. Frontend nadal wdraża się przez GitHub Actions.

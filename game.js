@@ -142,14 +142,18 @@ function advanceShove(dt){
     showMessage("Pod skałą był młotek.");
   }
 }
-const captainNear=()=>state.room==="deep" && Math.hypot(state.x-390,state.y-620)<130;
+const captainNear=()=>{
+  const captainDistance=Math.hypot(state.x-390,state.y-620);
+  return state.room==="deep" && captainDistance<130 &&
+    (!rockNear() || captainDistance<Math.hypot(state.x-(rock.x-126),state.y-rock.y));
+};
 function interact() {
-  if(!ready || !state.hp || shove || !$("inventory").hidden) return;
-  if(rockNear()) { startShove(); return; }
+  if(!ready || !state.hp || shove || captainChat.open || !$("inventory").hidden) return;
   if(captainNear() && !itemNear()) {
-    showMessage("Kapitan: Skrzynia już pusta. Spróbuj przesunąć skałę po mojej prawej.",5);
+    captainChat.show();
     return;
   }
+  if(rockNear()) { startShove(); return; }
   if(hatchNear()) { moveTo("cabin",150); return; }
   const item = itemNear();
   if (item) {
@@ -194,7 +198,7 @@ function moveTo(room, x) {
 }
 
 function update(dt, time) {
-  if (!state.hp || !$("inventory").hidden) return;
+  if (!state.hp || captainChat.open || !$("inventory").hidden) return;
   const dx = Number(held.has("right")) - Number(held.has("left"));
   const dy = Number(held.has("down")) - Number(held.has("up"));
   swimming = dx !== 0 || dy !== 0;
@@ -289,7 +293,7 @@ function draw(time,dt) {
     if(captain.naturalWidth){
       const height=242*captain.naturalHeight/captain.naturalWidth;
       drawImage("gill-captain",268,716-height,242,height);
-      if(captainNear() && !shove && !rockNear()) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
+      if(captainNear() && !shove) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
     }
   }
   if(state.room==="wreck") drawLabel(hatchNear()?"E · Wejdź do kajuty":"Kajuta kapitana",cabinHatch.x,cabinHatch.y-94);
@@ -342,7 +346,7 @@ function drawBoulder(time){
       ctx.fill();
     }
     ctx.restore();
-  } else if(rockNear()) drawLabel("E · Przepchnij skałę",x,rock.y-height);
+  } else if(rockNear() && !captainNear()) drawLabel("E · Przepchnij skałę",x,rock.y-height);
 }
 
 function updateUI() {
@@ -402,7 +406,7 @@ function frame(time) {
   }
   const dt = elapsed<=0 || elapsed>=.25 ? 0 : frameStep;
   update(dt, time);
-  draw(time,state.hp && $("inventory").hidden?dt:0);
+  draw(time,state.hp && !captainChat.open && $("inventory").hidden?dt:0);
   if (time > messageUntil) $("message").classList.remove("visible");
   requestAnimationFrame(frame);
 }
@@ -410,7 +414,7 @@ function frame(time) {
 const keyMap = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 function attack(kind){
-  if(ready && state.hp && !shove && $("inventory").hidden) diver.attack(kind);
+  if(ready && state.hp && !shove && !captainChat.open && $("inventory").hidden) diver.attack(kind);
 }
 for(const button of document.querySelectorAll("[data-attack]")){
   if(button.dataset.attack!=="kick") button.addEventListener("click",()=>attack(button.dataset.attack));
@@ -467,7 +471,7 @@ $("rematch").addEventListener("click",()=>{
   showMessage("Rekin wrócił do wraku.",1.5);
 });
 document.addEventListener("keydown", (event) => {
-  if(!state.hp) return;
+  if(!state.hp || captainChat.open) return;
   if(event.code==="KeyL" && !event.repeat) startKick("key");
   const strike={KeyJ:"left",KeyK:"right"}[event.code];
   if(strike && !event.repeat) attack(strike);

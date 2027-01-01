@@ -44,6 +44,22 @@
     </aside>
     <footer>WASD / strzałki: pływanie · E: interakcja · F / spacja: strzał · I: ekwipunek · dotyk: przyciski na ekranie</footer>
   </main>
+  <dialog id="captain-chat" aria-labelledby="captain-title">
+    <div class="panel-title">
+      <h2 id="captain-title">Rozmowa z kapitanem</h2>
+      <button id="captain-close" type="button" aria-label="Zamknij rozmowę">×</button>
+    </div>
+    <div id="captain-history" role="log" aria-live="polite" lang="en"></div>
+    <form id="captain-form">
+      <label for="captain-input">Napisz po angielsku</label>
+      <div class="chat-compose">
+        <textarea id="captain-input" rows="2" maxlength="400" lang="en" placeholder="What were you guarding?" required></textarea>
+        <button id="captain-send" type="submit">Wyślij</button>
+      </div>
+    </form>
+    <p id="captain-status" role="status"></p>
+  </dialog>
+  <script src="captain-chat.js" defer></script>
   <script src="storage.js" defer></script>
   <script src="sfx.js" defer></script>
   <script src="marine.js" defer></script>

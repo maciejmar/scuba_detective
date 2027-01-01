@@ -1,0 +1,15 @@
+[Unit]
+Description=Scuba Detective captain conversation API
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/lib/scuba-captain/captain.py
+Environment=OLLAMA_MODEL=gemma3:latest
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
