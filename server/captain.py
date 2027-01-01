@@ -93,7 +93,26 @@ def normalized_words(text):
     return re.findall(r"[a-z']+", text.lower().replace("’", "'"))
 
 
+def common_question_rewrite(message):
+    # Gemma sometimes accepts direct wh-questions with the subject and verb reversed.
+    parts = re.fullmatch(r"(what|where|when|why|how)\s+(i|you|he|she|it|we|they)\s+"
+                         r"(am|is|are|was|were)\s+([^?!\.]+)[?]?", message, re.I)
+    if not parts:
+        return None
+    wh, subject, verb, tail = parts.groups()
+    subject = subject.lower()
+    plural = subject in ("you", "we", "they")
+    if verb.lower() in ("was", "were"):
+        auxiliary = "were" if plural else "was"
+    else:
+        auxiliary = "am" if subject == "i" else "are" if plural else "is"
+    return f"{wh.capitalize()} {auxiliary} {subject if subject != 'i' else 'I'} {tail.strip()}?"
+
+
 def classify(message, step):
+    correction = common_question_rewrite(message)
+    if correction:
+        return "correct", correction
     answer = ask_model(ASSESS + "\nCurrent topic: " + CUES[step], message, SCHEMA)
     flags = [answer[key] for key in ("english", "grammatical", "relevant")]
     rewrite = answer["rewrite"].strip()
