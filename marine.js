@@ -4,7 +4,7 @@ const marine = (() => {
   const sprite = name => Object.assign(new Image(), {src: "assets/"+name+".png"});
   const fish = ["fish-1","fish-bunte-2","fish-7"].map(sprite);
   const seahorse = sprite("seahorse");
-  const ray = sprite("ray2");
+  const ray = sprite("ray3");
   const atlas = sprite("enemies-3");
   const encounters = {
     reef:{type:"jelly",label:"Meduza",x:990,y:245,hp:3},
@@ -119,7 +119,10 @@ const marine = (() => {
     if(e.type==="ray" && ray.naturalWidth){
       ctx.scale(-e.facing,1+.12*Math.sin(time*(e.phase==="attack"?14:5)));
       ctx.rotate(.09*Math.sin(time*4));
-      ctx.drawImage(ray,-99,-66,198,132);
+      // Align the head and fins with the encounter center. The long tail trails behind.
+      const width=235;
+      const height=width*ray.naturalHeight/ray.naturalWidth;
+      ctx.drawImage(ray,-width*.30,-height/2,width,height);
     } else if(e.type==="jelly" && atlas.naturalWidth){
       const pulse=Math.sin(time*(e.phase==="attack"?13:4));
       ctx.scale(1+.09*pulse,1-.08*pulse);
