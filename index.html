@@ -33,10 +33,13 @@
     <aside id="inventory" class="inventory" hidden>
       <div class="panel-title"><h2>Ekwipunek</h2><button id="inventory-close" type="button" aria-label="Zamknij ekwipunek">×</button></div>
       <div id="inventory-items" class="inventory-items"></div>
-      <p>Przedmioty są zapisywane automatycznie na tym urządzeniu.</p>
+      <p id="detail"></p>
     </aside>
     <footer>WASD / strzałki: pływanie · E / spacja: interakcja · I: ekwipunek · dotyk: przyciski na ekranie</footer>
   </main>
+  <script src="storage.js" defer></script>
+  <script src="diver.js" defer></script>
+  <script src="wreck.js" defer></script>
   <script src="game.js" defer></script>
 </body>
 </html>

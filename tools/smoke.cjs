@@ -9,9 +9,9 @@ for (const file of cacheFiles) assert.equal(fs.existsSync(file), true, `Missing 
 const elements = new Map();
 function element(id) {
   if (!elements.has(id)) elements.set(id, {
-    id, hidden: id === "inventory", textContent: "", dataset: {},
+    id, width:1152, height:768, hidden: id === "inventory", textContent: "", dataset: {},
     classList: { add() {}, remove() {} },
-    addEventListener() {}, append() {}, replaceChildren() {}, click() {},
+    setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, click() {},
     getContext() { return context2d; },
   });
   return elements.get(id);
@@ -32,14 +32,21 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-vm.runInContext(fs.readFileSync("game.js", "utf8"), sandbox);
+sandbox.diver={draw(){},grab(){},reset(){}};
+sandbox.drawStation=()=>{};
+for(const file of ["storage.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
+setImmediate(()=>{
+assert.equal(vm.runInContext("ready",sandbox),true);
 vm.runInContext("frame(16)", sandbox);
 vm.runInContext("state.x=810; state.y=543; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected[0], "scroll");
 vm.runInContext("moveTo('wreck', 66); moveTo('deep', 66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "wreck");
-vm.runInContext("state.x=780; state.y=560; interact(); moveTo('deep', 66)", sandbox);
+vm.runInContext("state.x=650; state.y=485; interact() ", sandbox);
+assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room,"cabin");
+vm.runInContext("state.x=785; state.y=455; interact(); moveTo('wreck',650); moveTo('deep',66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");
 vm.runInContext("state.x=850; state.y=576; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected.includes("treasure"), true);
 console.log("PWA smoke test passed: startup, pickup, gate, transition, treasure, save");
+});

@@ -209,4 +209,4 @@ Minimalna demonstracja: przejścia między ekranami, sterowanie, interakcje, co 
 
 Platforma docelowa została ustalona jako PWA. Do rozstrzygnięcia pozostają poziom trudności, pełny zakres zawartości pierwszego wydania oraz sposób publikacji strony.
 
-**Stan migracji:** w repozytorium jest pierwszy grywalny wycinek PWA z trzema miejscami, nurkiem wydobytym z PSB, grafikami przedmiotów, pływaniem, zbieraniem, tlenem i zapisem lokalnym. Pełny zakres opisany wyżej nie jest jeszcze zrealizowany.
+**Stan migracji:** w repozytorium jest pierwszy grywalny wycinek PWA z czterema miejscami, animowanym nurkiem w żółtym skafandrze, grafikami przedmiotów, pływaniem, ekwipunkiem, tlenem i zapisem w IndexedDB. Pełny zakres opisany wyżej nie jest jeszcze zrealizowany.

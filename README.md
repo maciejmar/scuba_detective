@@ -17,14 +17,17 @@ Otwórz `http://127.0.0.1:8765`. W przeglądarce obsługującej PWA możesz zain
 - WASD lub strzałki: pływanie. Na ekranie dotykowym: przyciski kierunkowe.
 - E lub spacja: podnieś przedmiot / uzupełnij tlen w bazie. Na ekranie dotykowym: UŻYJ.
 - I: ekwipunek.
-- Trzy miejsca: rafa, wrak i głębia. Przepłyń do lewej lub prawej krawędzi, by zmienić miejsce.
-- Pięć znajdziek, klucz otwierający drogę do głębi, tlen, zapis w `localStorage` i pamięć podręczna PWA.
+- Na rafie zbierz kompas i dziennik. Otwórz ekwipunek i wybierz ikonę, żeby wyposażyć przedmiot. Ponowne kliknięcie go odłoży.
+- Płyń w prawo do wraku. Przy oświetlonym wejściu naciśnij E i poszukaj klucza. Wypłyń z kajuty przez lewą krawędź. Po prawej stronie wraku jest przejście do głębi.
+- Gra zapisuje pozycję, tlen, zebrane przedmioty i wybór narzędzia w IndexedDB. Przy pierwszym uruchomieniu odczytuje poprzedni zapis z `localStorage`, które służy również jako zapis awaryjny.
 
-Nurek pochodzi z podglądu oryginalnego pliku PSB. Ruch pływania jest animowany w przeglądarce. Tła i przedmioty pochodzą z oryginalnych PNG. Skrypt `tools/migrate_assets.py` odtwarza kopie grafik z podanej ścieżki projektu Unity; wymaga Pillow.
+Żółty nurek jest animowany w Canvas 2D przez `diver.js`. Grafiki tła i przedmiotów można ponownie wyodrębnić przez `tools/migrate_assets.py` z Pillow. Gra nie korzysta już z podglądu PSB.
+
+Test logiki uruchom poleceniem `node tools/smoke.cjs`.
 
 ## Stan prac
 
-To **początek migracji**, nie ukończona gra ze specyfikacji. Rozmiar nurka ustawiono na około 16% szerokości ekranu 1152 px na podstawie oryginalnego tła; proporcję trzeba jeszcze ocenić podczas gry. Pozostały między innymi dopracowane animacje kończyn, zagadki, crafting, przeciwnicy, więcej miejsc i fabuła. Pierwszy wycinek celuje w osiem połączonych ekranów opisanych w `Scuba_Dive_GDD.md`.
+Pozostały zagadki, crafting, przeciwnicy, więcej miejsc i fabuła. Pierwszy wycinek celuje w osiem połączonych ekranów opisanych w `Scuba_Dive_GDD.md`.
 
 Zapis jest lokalny dla przeglądarki i urządzenia. Wyczyszczenie danych strony usuwa postęp.
 
