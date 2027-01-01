@@ -38,3 +38,5 @@ Zapis jest lokalny dla przeglądarki i urządzenia. Wyczyszczenie danych strony 
 
 Wdrożenie produkcyjne opisuje [konfiguracja GitHub Actions i Nginx](deploy/README.md).
 
+Tryb testowy włącz przez `?test=1`. Przycisk **Reset testowy** czyści zapis i rozmowę z kapitanem na tym urządzeniu po potwierdzeniu.
+

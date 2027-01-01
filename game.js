@@ -63,7 +63,7 @@ function load(saved) {
 }
 
 let state = initialState();
-let vx=0, vy=0, ready=false;
+let vx=0, vy=0, ready=false, resetting=false;
 const cabinHatch={x:875,y:482};
 const hatchNear=()=>state.room==="wreck" && Math.hypot(state.x-cabinHatch.x,state.y-cabinHatch.y)<110;
 let facing = 1;
@@ -74,7 +74,7 @@ let lastSave = 0;
 const held = new Set();
 
 function save() {
-  if (ready) return progress.write(SAVE_KEY,state);
+  if (ready && !resetting) return progress.write(SAVE_KEY,state);
 }
 
 function showMessage(text, seconds = 2.6) {
@@ -148,7 +148,7 @@ const captainNear=()=>{
     (!rockNear() || captainDistance<Math.hypot(state.x-(rock.x-126),state.y-rock.y));
 };
 function interact() {
-  if(!ready || !state.hp || shove || captainChat.open || !$("inventory").hidden) return;
+  if(!ready || resetting || !state.hp || shove || captainChat.open || !$("inventory").hidden) return;
   if(captainNear() && !itemNear()) {
     captainChat.show();
     return;
@@ -198,7 +198,7 @@ function moveTo(room, x) {
 }
 
 function update(dt, time) {
-  if (!state.hp || captainChat.open || !$("inventory").hidden) return;
+  if (resetting || !state.hp || captainChat.open || !$("inventory").hidden) return;
   const dx = Number(held.has("right")) - Number(held.has("left"));
   const dy = Number(held.has("down")) - Number(held.has("up"));
   swimming = dx !== 0 || dy !== 0;
@@ -406,7 +406,7 @@ function frame(time) {
   }
   const dt = elapsed<=0 || elapsed>=.25 ? 0 : frameStep;
   update(dt, time);
-  draw(time,state.hp && !captainChat.open && $("inventory").hidden?dt:0);
+  draw(time,!resetting && state.hp && !captainChat.open && $("inventory").hidden?dt:0);
   if (time > messageUntil) $("message").classList.remove("visible");
   requestAnimationFrame(frame);
 }
@@ -414,7 +414,7 @@ function frame(time) {
 const keyMap = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 function attack(kind){
-  if(ready && state.hp && !shove && !captainChat.open && $("inventory").hidden) diver.attack(kind);
+  if(ready && !resetting && state.hp && !shove && !captainChat.open && $("inventory").hidden) diver.attack(kind);
 }
 for(const button of document.querySelectorAll("[data-attack]")){
   if(button.dataset.attack!=="kick") button.addEventListener("click",()=>attack(button.dataset.attack));
@@ -451,6 +451,39 @@ for(const type of ["pointercancel","lostpointercapture"]){
 }
 kickButton.addEventListener("contextmenu",e=>e.preventDefault());
 kickButton.addEventListener("click",e=>{ if(e.detail===0) attack("kick"); });
+const resetButton=$("test-reset");
+const testMode=new URLSearchParams(location.search).get("test")==="1";
+resetButton.hidden=!testMode;
+
+resetButton.addEventListener("click",async ()=>{
+  if(!testMode || !ready || resetting) return;
+  if(!window.confirm("Rozpocząć od nowa i wyczyścić zapis gry na tym urządzeniu?")) return;
+  resetting=true;
+  resetButton.disabled=true;
+  held.clear();
+  cancelKick();
+  try{
+    const fresh=initialState();
+    if(!await progress.write(SAVE_KEY,fresh,{backup:true})) return;
+    state=fresh;
+    facing=1;
+    vx=vy=0;
+    shove=null;
+    lastSave=performance.now();
+    diver.reset(facing);
+    shark.reset();
+    marine.reset();
+    captainChat.reset();
+    $("inventory").hidden=true;
+    updateUI();
+    showMessage("Zapis wyzerowany. Rozpoczynasz na rafie.");
+  }finally{
+    held.clear();
+    resetting=false;
+    resetButton.disabled=false;
+  }
+});
+
 $("restart").addEventListener("click",()=>{
   if(state.hp) return;
   state.hp=3;
@@ -471,7 +504,7 @@ $("rematch").addEventListener("click",()=>{
   showMessage("Rekin wrócił do wraku.",1.5);
 });
 document.addEventListener("keydown", (event) => {
-  if(!state.hp || captainChat.open) return;
+  if(resetting || !state.hp || captainChat.open) return;
   if(event.code==="KeyL" && !event.repeat) startKick("key");
   const strike={KeyJ:"left",KeyK:"right"}[event.code];
   if(strike && !event.repeat) attack(strike);
@@ -508,6 +541,7 @@ Promise.all([progress.read(SAVE_KEY),images.harpoon.decode().catch(()=>{})]).the
   ctx.clearRect(0,0,W,H);
   drawBackground(0);
   ready=true;
+  resetButton.disabled=false;
   updateUI();
   save();
   requestAnimationFrame(frame);
