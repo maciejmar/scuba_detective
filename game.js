@@ -239,8 +239,9 @@ function draw(time,dt) {
 
 function updateUI() {
   $("health").textContent="♥ "+state.hp+"/3";
-  $("enemy").hidden=state.room!=="wreck" || !state.sharkHP;
-  $("enemy").textContent="Rekin "+state.sharkHP+"/6";
+  $("enemy").hidden=state.room!=="wreck";
+  $("enemy").textContent=state.sharkHP ? "Rekin "+state.sharkHP+"/6" : "Rekin pokonany";
+  $("rematch").hidden=state.room!=="wreck" || !!state.sharkHP || !state.hp || !$("inventory").hidden;
   $("death").hidden=!!state.hp;
   $("inventory-toggle").disabled=!state.hp;
   $("fire").hidden=state.equipped!=="harpoon";
@@ -313,11 +314,21 @@ $("restart").addEventListener("click",()=>{
   state.y=510;
   moveTo("reef",130);
 });
+$("rematch").addEventListener("click",()=>{
+  if(state.room!=="wreck" || state.sharkHP || !state.hp || !$("inventory").hidden) return;
+  state.sharkHP=6;
+  state.spears=[];
+  harpoon.reset();
+  shark.reset();
+  updateUI();
+  save();
+  showMessage("Rekin wrócił do wraku.",1.5);
+});
 document.addEventListener("keydown", (event) => {
   if(!state.hp) return;
   const strike={KeyJ:"left",KeyK:"right",KeyL:"kick"}[event.code];
   if(strike && !event.repeat) attack(strike);
-  if(event.code==="Escape") $("inventory").hidden=true;
+  if(event.code==="Escape") $("inventory-close").click();
   if(event.code==="Space" && !$("inventory").hidden) return;
   if(state.equipped==="harpoon" && ["KeyF","Space"].includes(event.code)){
     event.preventDefault();
@@ -341,7 +352,7 @@ for (const button of document.querySelectorAll("[data-dir]")) {
 $("fire").addEventListener("click",harpoon.fire);
 $("touch-action").addEventListener("click", interact);
 $("inventory-toggle").addEventListener("click", () => { $("inventory").hidden = !$("inventory").hidden; updateUI(); });
-$("inventory-close").addEventListener("click", () => { $("inventory").hidden = true; });
+$("inventory-close").addEventListener("click", () => { $("inventory").hidden = true; updateUI(); });
 Promise.all([progress.read(SAVE_KEY),images.harpoon.decode().catch(()=>{})]).then(([saved])=>{
   state=load(saved);
   shark.reset();

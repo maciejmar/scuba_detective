@@ -11,7 +11,7 @@ function element(id) {
   if (!elements.has(id)) elements.set(id, {
     id, width:1152, height:768, hidden: id === "inventory", textContent: "", dataset: {},
     classList: { add() {}, remove() {} },
-    setAttribute() {}, addEventListener() {}, append() {}, replaceChildren() {}, click() {},
+    setAttribute() {}, addEventListener(type,fn) { if(type === 'click') this.click=fn; }, append() {}, replaceChildren() {}, click() {},
     getContext() { return context2d; },
   });
   return elements.get(id);
@@ -69,5 +69,11 @@ for(const expected of [4,2,0]){
 }
 assert.equal(vm.runInContext("state.spears.length",sandbox),3);
 assert.equal(vm.runInContext("shark.hit(930,state.y,'shot',0)",sandbox),false);
+const defeated=JSON.parse(storage.get("scuba-dive-pwa-v1"));
+vm.runInContext("state=load(JSON.parse(localStorage.getItem(SAVE_KEY)));updateUI()",sandbox);
+assert.equal(element("rematch").hidden,false);
+element("rematch").click();
+assert.deepEqual(JSON.parse(storage.get("scuba-dive-pwa-v1")),{...defeated,sharkHP:6,spears:[],updated:JSON.parse(storage.get("scuba-dive-pwa-v1")).updated});
+assert.equal(element("rematch").hidden,true);
 console.log("PWA smoke test passed: startup, pickup, gate, transition, treasure, save");
 });
