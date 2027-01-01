@@ -11,7 +11,7 @@ const rooms = {
   reef: { name: "Rafa", background: "reef", left: null, right: "wreck" },
   wreck: { name: "Wrak", background: "reef", left: "reef", right: "deep" },
   cabin: { name: "Kajuta kapitana", background: "reef", left: "wreck", right: null },
-  deep: { name: "Głębia", background: "reef", left: "wreck", right: null },
+  deep: { name: "Głębia", background: "stone-trench", left: "wreck", right: null },
 };
 
 const objects = [
@@ -27,7 +27,7 @@ const images = {harpoon:new Image()};
 images.shark=new Image();
 images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "scroll", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "stone-trench", "gill-captain", "scroll", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;
@@ -62,7 +62,8 @@ function load(saved) {
 
 let state = initialState();
 let vx=0, vy=0, ready=false;
-const hatchNear = () => state.room==="wreck" && Math.hypot(state.x-650,state.y-485)<110;
+const cabinHatch={x:875,y:482};
+const hatchNear=()=>state.room==="wreck" && Math.hypot(state.x-cabinHatch.x,state.y-cabinHatch.y)<110;
 let facing = 1;
 let swimming = false;
 let messageUntil = 0;
@@ -102,8 +103,13 @@ function atBase() {
   return state.room==="reef" && Math.hypot(state.x-103,state.y-510)<120;
 }
 
+const captainNear=()=>state.room==="deep" && Math.hypot(state.x-390,state.y-620)<130;
 function interact() {
   if(!ready || !state.hp || !$("inventory").hidden) return;
+  if(captainNear()) {
+    showMessage("Kapitan: Skrzynia już pusta. Kompas leży dalej, pod skalnym łukiem.",5);
+    return;
+  }
   if(hatchNear()) { moveTo("cabin",150); return; }
   const item = itemNear();
   if (item) {
@@ -175,7 +181,7 @@ function update(dt, time) {
   }
   const room = rooms[state.room];
   if (state.x > W + 22 && room.right) moveTo(room.right, 66);
-  else if (state.x < -22 && room.left) moveTo(room.left, state.room==="cabin" ? 650 : W - 66);
+  else if (state.x < -22 && room.left) moveTo(room.left, state.room==="cabin" ? cabinHatch.x : W - 66);
   else state.x = Math.max(room.left ? -24 : 70, Math.min(room.right ? W + 24 : W - 70, state.x));
   shark.update(dt);
   if(state.hp) marine.update(dt);
@@ -224,7 +230,15 @@ function drawLabel(text, x, y, emphasized = false) {
 function draw(time,dt) {
   drawBackground(time);
   marine.draw();
-  if(state.room==="wreck") drawLabel(hatchNear()?"E · Wejdź do kajuty":"Kajuta kapitana",650,390);
+  if(state.room==="deep"){
+    const captain=images["gill-captain"];
+    if(captain.naturalWidth){
+      const height=242*captain.naturalHeight/captain.naturalWidth;
+      drawImage("gill-captain",268,716-height,242,height);
+      if(captainNear()) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
+    }
+  }
+  if(state.room==="wreck") drawLabel(hatchNear()?"E · Wejdź do kajuty":"Kajuta kapitana",cabinHatch.x,cabinHatch.y-94);
   if(state.equipped==="tube") {
     const light=ctx.createRadialGradient(state.x,state.y,20,state.x,state.y,280);
     light.addColorStop(0,"#ffdf7940");

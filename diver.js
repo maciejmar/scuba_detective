@@ -200,12 +200,15 @@ const diver = (() => {
     const swing = .12 + .25*effort;
     const spread=(far?-1:1)*(1-hips*hips);
     const kick=!far && (strike?.kind==="kick" || strike?.kind==="spin");
+    const punching=strike?.kind==="left" || strike?.kind==="right";
+    // Let the torso lean into the hit without swinging the fins with it.
+    if(punching) ctx.rotate(-lean*guard);
     const swimHip=(-.12+swing*Math.sin(p))*stroke*hips-
       (far?1.52:1.82)*tuck*hips-spread*.13;
     const load=crouch+.72*landing;
     let hipAngle=far
       ? -.63-.56*load+.49*push+.42*flight
-      : .04-.53*load-2.04*wind-1.80*extension;
+      : punching ? .23 : .04-.53*load-2.04*wind-1.80*extension;
     if(strike?.kind==="spin"){
       hipAngle=far ? -.63-.55*load+.52*push+1.79*flight :
         .04-.53*load+.88*wind*(1-2*sweepLeg)-1.12*extension;
@@ -219,7 +222,7 @@ const diver = (() => {
     const knee=(.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips;
     let bent=far
       ? .74+.88*load-.59*push+.66*flight
-      : .54+.71*load+1.62*wind-.39*extension;
+      : punching ? .41 : .54+.71*load+1.62*wind-.39*extension;
     if(strike?.kind==="spin"){
       bent=far ? .74+.8*load-.5*push-2.02*flight :
         .54+.71*load-0.12*wind-.66*extension;
@@ -291,11 +294,15 @@ const diver = (() => {
     ctx.translate(15, -4+guard*7);
     ctx.rotate(guard*(1.55-lean)-spin*3.23);
     ctx.translate(-15,4);
-    // Hood and jaw share a continuous contour down into the neck seal.
-    paint("M-5 -6 Q4 -6 7 -12 C10 -18 19 -20 25 -16 Q29 -14 29 -8 L28 1 L27 8 L25 11 L17 11 L9 6 L-2 8Z",neoprene(-18,10),1.25);
-    paint("M4 -7 Q8 -18 19 -17 Q11 -15 10 -7 L8 0 L3 2Z",gold,0);
-    paint("M8 -12 Q13 -18 21 -16",null,.9,"#fff6b8");
-    paint("M1 3 L8 1 L13 5 L7 4Z","#436176",0);
+    // Bare neck, crown and hair drawn in the head's local coordinates.
+    const skin=shade(-16,10,["#bd774e","#ffcc96","#e29060","#944937"]);
+    paint("M-3 -5 L8 -5 Q9 -13 14 -16 Q23 -20 28 -12 L28 -2 L27 7 L24 11 L19 11 L10 6 L-3 7Z",skin,1);
+    paint("M-4 -5 L1 -5 L3 7 L-4 9Z",neoprene(-5,9),1);
+    paint("M5 4 Q10 1 11 -3",null,1,"#b96845");
+    paint("M8 -5 L8 -10 Q6 -13 11 -16 L9 -17 L15 -18 Q17 -22 21 -21 L20 -23 Q26 -22 31 -17 L32 -13 L28 -14 L26 -10 Q23 -14 20 -13 L18 -6 L15 -4 L14 -9 L12 -5 L10 -1Z",
+      shade(-23,-2,["#39505a","#14232d","#030a12"]),1);
+    paint("M12 -15 Q19 -20 24 -18 M16 -12 Q20 -17 26 -16",null,.8,"#64767a");
+    paint("M11 -4 Q14 -8 16 -4 Q16 0 13 1 Q10 0 11 -4Z",skin,.7);
     const profile=smooth(.32,.89,Math.abs(shoulders));
     ctx.globalAlpha=profile;
     if (profile>0) {
@@ -304,8 +311,8 @@ const diver = (() => {
         shade(-14,10,["#bd6a39","#ffce8c","#ed995d","#aa4b31"]),.7);
       paint("M14 -2 L23 0 L19 2 L21 6 L15 4Z","#bb5936",0);
       paint("M14 1 L20 6 L25 7 L27 5 L26 9 L24 10 L20 10 L14 5Z","#583d39",0);
-      paint("M4 -8 L19 -10 L18 -6 L4 -5Z",dark,.7);
-      paint("M5 -7 L14 -8",null,1,"#8faeb8");
+      paint("M9 -8 L19 -10 L18 -6 L9 -5Z",dark,.7);
+      paint("M10 -7 L14 -8",null,1,"#8faeb8");
       paint("M12 -9 L16 -10 L16 -5 L12 -5Z",gold,.8);
       // Low-volume mask with a sloping brow, nose pocket and recessed lens.
       paint("M16 -10 Q18 -12 23 -11 L30 -10 L30 -5 L32 -1 L27 0 L25 -2 L20 -2 L16 -5Z",dark,.9);
@@ -320,7 +327,7 @@ const diver = (() => {
     }
     if(profile<1){
       ctx.globalAlpha=1-profile;
-      paint("M3 -6 Q16 -3 29 -6",null,3,dark);
+      paint("M8 -6 Q18 -3 29 -6",null,3,dark);
       paint("M8 -12 Q18 -8 26 -13",null,1,"#567f95");
     }
     const mouth=ctx.getTransform().transformPoint({x:28,y:4*shoulders});

@@ -22,6 +22,7 @@ Otwórz `http://127.0.0.1:8765`. W przeglądarce obsługującej PWA możesz zain
 - Przy wraku rekin ostrzega przed szarżą otwierając szczęki. Odpłyń w pionie lub uderz, gdy podpłynie. J to lewa pięść, K prawa, a L kopnięcie. Przytrzymaj L lub ekranowy przycisk kopnięcia przez 0,35 s, żeby wykonać kopnięcie z półobrotu w wyskoku. Możesz też kliknąć przyciski pod grą. Nurek przyjmuje pionową gardę przed ciosem. W trakcie ruchu możesz wybrać następny cios, by połączyć ataki w serię.
 - Rekin ma 6 punktów zdrowia. Trafienie harpunem lub kopnięcie odbiera 2 punkty, cios pięścią 1 punkt. Wbite strzały pozostają w ciele rekina. Trzecie ugryzienie zabija nurka. W bazie odzyskasz zdrowie i tlen. Zachowujesz ekwipunek i postęp walki. Po zwycięstwie rekin pozostaje pokonany także po wczytaniu gry. Przy wraku wybierz „Walcz ponownie”, aby przywrócić rekina z pełnym zdrowiem i bez wbitych strzał.
 - Na rafie zbierz kompas i dziennik. Otwórz ekwipunek i wybierz ikonę, żeby wyposażyć przedmiot. Ponowne kliknięcie go odłoży.
+- Na dnie w Głębi siedzi kapitan ze skrzelami przy pustej skrzyni. Podpłyń i naciśnij E, żeby usłyszeć wskazówkę. Niektóre ryby oraz ośmiornica pływają samodzielnie.
 - Płyń w prawo do wraku. Przy oświetlonym wejściu naciśnij E i poszukaj klucza. Wypłyń z kajuty przez lewą krawędź. Po prawej stronie wraku jest przejście do głębi.
 - Gra zapisuje pozycję, tlen, zebrane przedmioty i wybór narzędzia w IndexedDB. Przy pierwszym uruchomieniu odczytuje poprzedni zapis z `localStorage`, które służy również jako zapis awaryjny.
 

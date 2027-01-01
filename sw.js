@@ -1,6 +1,6 @@
-const CACHE = "scuba-dive-v14";
+const CACHE = "scuba-dive-v15";
 const FILES = ["./", "./index.html", "./style.css", "./game.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png",
-  "./assets/reef.png", "./assets/deep.png", "./assets/wreck.png", "./marine.js", "./assets/fish-1.png", "./assets/fish-bunte-2.png", "./assets/fish-7.png", "./assets/ray2.png", "./assets/enemies-3.png", "./shark.js", "./assets/shark-2.png", "./harpoon.js", "./assets/harpoon.svg", "./storage.js", "./diver.js", "./wreck.js",
+  "./assets/reef.png", "./assets/deep.png", "./assets/wreck.png", "./assets/wreck-detailed.png", "./assets/cabin-114256.png", "./assets/stone-trench.png", "./assets/gill-captain.png", "./assets/seahorse.png", "./marine.js", "./assets/fish-1.png", "./assets/fish-bunte-2.png", "./assets/fish-7.png", "./assets/ray2.png", "./assets/enemies-3.png", "./shark.js", "./assets/shark-2.png", "./harpoon.js", "./assets/harpoon.svg", "./storage.js", "./diver.js", "./wreck.js",
   "./assets/scroll.png", "./assets/compass.png", "./assets/tube.png", "./assets/key.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

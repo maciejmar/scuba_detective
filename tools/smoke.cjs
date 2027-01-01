@@ -47,7 +47,7 @@ assert.equal(savedDive.equipped, "harpoon");
 assert.equal(savedDive.collected.filter(id=>id==="harpoon").length, 1);
 vm.runInContext("moveTo('wreck', 66); moveTo('deep', 66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "wreck");
-vm.runInContext("state.x=650; state.y=485; interact() ", sandbox);
+vm.runInContext("state.x=cabinHatch.x; state.y=cabinHatch.y; interact() ", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room,"cabin");
 vm.runInContext("state.x=785; state.y=455; interact(); moveTo('wreck',650); moveTo('deep',66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");

@@ -3,11 +3,17 @@
 const marine = (() => {
   const sprite = name => Object.assign(new Image(), {src: "assets/"+name+".png"});
   const fish = ["fish-1","fish-bunte-2","fish-7"].map(sprite);
+  const seahorse = sprite("seahorse");
   const ray = sprite("ray2");
   const atlas = sprite("enemies-3");
   const encounters = {
     reef:{type:"jelly",label:"Meduza",x:990,y:245,hp:3},
     deep:{type:"ray",label:"Płaszczka",x:840,y:320,hp:4}
+  };
+  const solo = {
+    reef:[{image:fish[1],x:330,y:550,w:77,pace:.56},{image:seahorse,x:935,y:600,w:40,pace:.38}],
+    wreck:[{image:fish[0],x:815,y:345,w:64,pace:.83}],
+    deep:[{image:fish[2],x:525,y:410,w:85,pace:.55},{image:fish[0],x:275,y:260,w:69,pace:.71}]
   };
   let enemy, time=0;
   function reset(){
@@ -83,6 +89,28 @@ const marine = (() => {
         ctx.drawImage(img,-width/2,-width*.30,width,width*img.naturalHeight/img.naturalWidth);
         ctx.restore();
       }
+    }
+    for(const f of solo[state.room] ?? []){
+      const t=time*f.pace+f.x*.01;
+      if(!f.image.naturalWidth) continue;
+      const height=f.w*f.image.naturalHeight/f.image.naturalWidth;
+      ctx.save();
+      ctx.translate(f.x+135*Math.sin(t),f.y+26*Math.sin(t*1.7));
+      const heading=Math.cos(t);
+      ctx.scale(-Math.sign(heading)*(.44+.56*Math.abs(heading)),1);
+      ctx.rotate(.07*Math.sin(t*4));
+      ctx.drawImage(f.image,-f.w/2,-height/2,f.w,height);
+      ctx.restore();
+    }
+    if(state.room==="deep" && atlas.naturalWidth){
+      // An octopus explores the bottom independently of the ray encounter.
+      const bend=Math.sin(time*3);
+      ctx.save();
+      ctx.translate(650+96*Math.sin(time*.6),654+14*Math.sin(time*1.2));
+      ctx.rotate(bend*.072);
+      ctx.scale(1+.045*bend,1-.085*bend);
+      ctx.drawImage(atlas,625,32,237,263,-68,-111,136,151);
+      ctx.restore();
     }
     const e=enemy;
     if(!e?.hp) return;
