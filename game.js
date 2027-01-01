@@ -152,7 +152,8 @@ function update(dt, time) {
   else if (state.x < -22 && room.left) moveTo(room.left, state.room==="cabin" ? 650 : W - 66);
   else state.x = Math.max(room.left ? -24 : 70, Math.min(room.right ? W + 24 : W - 70, state.x));
   if (time - lastSave > 10000) { save(); lastSave = time; }
-  $("oxygen").textContent = `${Math.ceil(state.oxygen)}%`;
+  const oxygenText = `${Math.ceil(state.oxygen)}%`;
+  if ($("oxygen").textContent !== oxygenText) $("oxygen").textContent = oxygenText;
 }
 
 function drawImage(name, x, y, w, h) {
@@ -262,9 +263,17 @@ function updateUI() {
   if (!state.collected.length) list.textContent = "Ekwipunek jest pusty.";
 }
 
+// Filter isolated late frames instead of advancing several poses in one draw.
+// Follow sustained refresh-rate changes without accumulating catch-up time.
+let frameStep = 1/60;
 function frame(time) {
-  const dt = Math.min((time - lastFrame) / 1000 || 0, .05);
+  const elapsed = lastFrame ? (time-lastFrame)/1000 : frameStep;
   lastFrame = time;
+  if (elapsed>0 && elapsed<.25) {
+    const sample = Math.min(elapsed, frameStep*1.5, .05);
+    frameStep += (sample-frameStep)*.25;
+  }
+  const dt = elapsed<=0 || elapsed>=.25 ? 0 : frameStep;
   update(dt, time);
   draw(time,$("inventory").hidden?dt:0);
   if (time > messageUntil) $("message").classList.remove("visible");
@@ -299,8 +308,11 @@ $("fire").addEventListener("click",harpoon.fire);
 $("touch-action").addEventListener("click", interact);
 $("inventory-toggle").addEventListener("click", () => { $("inventory").hidden = !$("inventory").hidden; updateUI(); });
 $("inventory-close").addEventListener("click", () => { $("inventory").hidden = true; });
-progress.read(SAVE_KEY).then(saved=>{
+Promise.all([progress.read(SAVE_KEY),images.harpoon.decode().catch(()=>{})]).then(([saved])=>{
   state=load(saved);
+  diver.warmUp();
+  ctx.clearRect(0,0,W,H);
+  drawBackground(0);
   ready=true;
   updateUI();
   save();

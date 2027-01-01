@@ -5,7 +5,8 @@ const diver = (() => {
   const ink = "#071d30", rubber = "#12344a", gold = "#ffc414";
   let phase = 0, pitch = 0, effort = 0, reach = 0, breath = 0;
   // A turn is reversible if the player changes their mind mid-stroke.
-  const turnSeconds=1.18;
+  const turnSeconds=1.68;
+  let stroke=1, rotation=0, turnRate=0;
   let mirrorAxis=0;
   let roll=1, hips=1, shoulders=1, surface=1;
   let facingSide=1, progress=0, tuck=0, glide=0;
@@ -13,16 +14,34 @@ const diver = (() => {
     const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
     return u*u*(3-2*u);
   }
+  // Integrate a cosine speed ramp, keeping angular velocity steady in the middle.
+  function flipAngle(t) {
+    const duration=1.04, ramp=.21;
+    const u=Math.min(duration,t);
+    const edge=Math.min(u,duration-u);
+    const distance=edge<ramp
+      ? .5*(edge-ramp/Math.PI*Math.sin(Math.PI*edge/ramp))
+      : edge-.5*ramp;
+    const angle=Math.PI*distance/(duration-ramp);
+    return u<=duration/2 ? angle : Math.PI-angle;
+  }
   function advanceTurn(dt,direction) {
-    progress=Math.max(0,progress+(direction===facingSide?-dt:dt)/turnSeconds);
-    if(progress>=1) { facingSide=direction; progress=0; }
+    // Ease through zero when the player reverses input during a turn.
+    const target=direction===facingSide ? -1 : 1;
+    if(progress===0) turnRate=target;
+    const previous=turnRate;
+    turnRate+=Math.max(-12*dt,Math.min(12*dt,target-turnRate));
+    progress=Math.max(0,progress+dt*(previous+turnRate)*.5/turnSeconds);
+    if(progress>=1) { facingSide=-facingSide; progress=0; }
     const t=progress*turnSeconds;
-    tuck=smooth(.025,.36,t)*(1-smooth(.41,.69,t));
-    glide=smooth(.47,.71,t)*(1-smooth(.98,turnSeconds,t));
-    // Signed projections of the longitudinal roll. The hips trail the shoulders.
-    shoulders=1-2*smooth(.44,1.05,t);
-    roll=1-2*smooth(.48,1.10,t);
-    hips=1-2*smooth(.54,1.14,t);
+    rotation=flipAngle(t);
+    tuck=smooth(0,.60,t)*(1-smooth(.62,1.18,t));
+    glide=smooth(.68,1.18,t)*(1-smooth(1.24,turnSeconds,t));
+    stroke=1-smooth(0,.34,t)+smooth(1.1,turnSeconds,t);
+    // The shoulders start rolling before the fins finish extending.
+    shoulders=1-2*smooth(.74,1.50,t);
+    roll=1-2*smooth(.79,1.55,t);
+    hips=1-2*smooth(.86,1.62,t);
   }
   let bubbles = [];
   function paint(d, fill, width = 1.5, stroke = ink) {
@@ -67,7 +86,6 @@ const diver = (() => {
     const p = phase + (far ? Math.PI : 0);
     const swing = .12 + .25*effort;
     const spread=(far?-1:1)*(1-hips*hips);
-    const stroke=(1-tuck)*(1-glide);
     joint(-5,(far ? 0 : hips)+spread*6,(-.12+swing*Math.sin(p))*stroke*hips-
       (far?1.52:1.82)*tuck*hips-spread*.13);
     const suit = far ? "#b97716" : yellow(-10,9);
@@ -193,16 +211,15 @@ const diver = (() => {
     ctx.restore();
   }
 
-  function draw(dt, vx, vy) {
+  function draw(dt, vx, vy, armed=state.equipped==="harpoon") {
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
     effort += (speed-effort)*(1-Math.exp(-6*dt));
-    phase += dt*(2.2+effort*6);
+    phase += dt*(1.6+stroke*(.6+effort*5.5));
     pitch += (Math.atan2(vy,Math.abs(vx)+70)*.91-pitch)*(1-Math.exp(-7*dt));
     reach = Math.max(0,reach-dt*2);
     const bob = Math.sin(breath*2.56)*2.6;
     const t=progress*turnSeconds;
-    const rotation=Math.PI*smooth(.033,.57,t);
-    const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.29,t)-smooth(.94,turnSeconds,t));
+    const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.44,t)-smooth(1.21,turnSeconds,t));
     ctx.save();
     ctx.translate(state.x,state.y+bob+10*tuck);
     ctx.scale(facingSide,1);
@@ -212,13 +229,12 @@ const diver = (() => {
     ctx.translate(-14*tuck,-13*tuck*roll);
     ctx.lineJoin = "round";
     ctx.lineCap="round";
-    const armed=state.equipped==="harpoon";
     leg(true);
     arm(true,armed);
     leg(false);
     torso();
     const mouth=head();
-    arm(false,armed,progress===0);
+    arm(false,armed,progress===0 || (t>=1.55 && turnRate>0));
     ctx.restore();
     breath += dt;
     if (breath > 2.45) {
@@ -242,7 +258,25 @@ const diver = (() => {
     advanceTurn(dt,direction);
     if (!progress) return 1;
     const t=progress*turnSeconds;
-    return 1-.93*smooth(0,.16,t)+1.2*smooth(.44,.67,t)-.27*smooth(.67,.94,t);
+    return 1-.93*smooth(0,.16,t)+1.12*smooth(.66,1.15,t)-.19*smooth(1.15,1.54,t);
   }
-  return {draw,drive, grab(){reach=1;}, reset(direction=1){progress=tuck=glide=0; hips=shoulders=roll=1; facingSide=direction; bubbles=[];harpoon.reset();}};
+  function warmUp() {
+    // Exercise both blended profiles before the first playable frame.
+    for(const step of [.88,.14,.12]) {
+      advanceTurn(step,-1);
+      draw(0,0,0,false);
+      draw(0,0,0,true);
+    }
+    // Flush once so the following clear cannot discard the preparation draws.
+    ctx.getImageData(0,0,1,1);
+    reset();
+  }
+  function reset(direction=1) {
+    progress=tuck=glide=rotation=turnRate=0;
+    stroke=hips=shoulders=roll=1;
+    facingSide=direction;
+    bubbles=[];
+    harpoon.reset();
+  }
+  return {draw,drive,warmUp,reset,grab(){reach=1;}};
 })();

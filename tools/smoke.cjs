@@ -17,7 +17,7 @@ function element(id) {
   return elements.get(id);
 }
 const context2d = {
-  drawImage() {}, fillRect() {}, strokeRect() {}, fillText() {}, save() {}, restore() {},
+  clearRect() {}, drawImage() {}, fillRect() {}, strokeRect() {}, fillText() {}, save() {}, restore() {},
   translate() {}, scale() {}, rotate() {}, measureText: (text) => ({ width: text.length * 10 }),
   createLinearGradient: () => ({ addColorStop() {} }),
 };
@@ -27,13 +27,13 @@ const sandbox = {
   window: { addEventListener() {} },
   navigator: {}, performance: { now: () => 0 },
   localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value) },
-  Image: class { complete = true; naturalWidth = 457; naturalHeight = 187; },
+  Image: class { async decode() {} complete = true; naturalWidth = 457; naturalHeight = 187; },
   requestAnimationFrame() {},
   console,
 };
 vm.createContext(sandbox);
 sandbox.harpoon={draw(){},fire(){}};
-sandbox.diver={drive(){return 1;},draw(){},grab(){},reset(){}};
+sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
 for(const file of ["storage.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{
