@@ -14,6 +14,17 @@ const captainChat = (() => {
   if (!conversation || !Array.isArray(conversation.lines) || !conversation.session) {
     conversation = freshConversation();
   }
+  function encodeTurn(message){
+    const recent=conversation.lines.slice(-4).map(({role,text})=>({role,text:text.slice(0,150)}));
+    const turn={session:conversation.session,message,recent};
+    const encoder=new TextEncoder();
+    let body=JSON.stringify(turn);
+    while(recent.length && encoder.encode(body).length>2048){
+      recent.shift();
+      body=JSON.stringify(turn);
+    }
+    return body;
+  }
   let pending = false;
   let request=null;
   function log(role,text){
@@ -47,7 +58,7 @@ const captainChat = (() => {
     try{
       const response=await fetch("./api/captain",{
         method:"POST", headers:{"Content-Type":"application/json"}, signal,
-        body:JSON.stringify({session:conversation.session,message}),
+        body:encodeTurn(message),
       });
       if(response.status===429) throw new Error("Kapitan jest zajęty. Spróbuj za chwilę.");
       if(!response.ok) throw new Error("Kapitan teraz nie odpowiada. Spróbuj ponownie.");
