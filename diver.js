@@ -46,6 +46,14 @@ const diver = (() => {
   let bubbles = [];
   let strike=null, wind=0, extension=0, guard=0, lean=0;
   let queued=null;
+  let crouch=0, flight=0, push=0, landing=0;
+  function jump(t){
+    // Compress, push from the rear leg, float over the strike and absorb the return.
+    crouch=smooth(0,.12,t)*(1-smooth(.12,.25,t));
+    push=smooth(.12,.24,t)*(1-smooth(.24,.38,t));
+    flight=smooth(.13,.43,t)*(1-smooth(.46,.79,t));
+    landing=smooth(.66,.80,t)*(1-smooth(.80,.96,t));
+  }
   function attack(kind){
     if(progress) return;
     if(strike) {
@@ -60,14 +68,19 @@ const diver = (() => {
     const kick=strike.kind==="kick";
     const start=strike.combo ? 0 : .28;
     const t=strike.age-start;
-    const end=kick ? .69 : .48;
-    const peak=kick ? .34 : .23;
+    const end=kick ? .96 : .48;
+    const peak=kick ? .415 : .23;
+    jump(kick ? t : 0);
     // Rise into guard, load the hip, extend, then retract before lowering.
     guard=(strike.combo?1:smooth(0,start,strike.age))*(1-smooth(end,end+.3,t));
     wind=smooth(0,peak*.58,t)*(1-smooth(peak*.58,peak,t));
-    extension=smooth(peak*.44,peak,t)*(1-smooth(peak+.05,end,t));
-    wind=(1-extension)*(smooth(0,peak*.54,t)*(1-smooth(peak,peak+.05,t))+
-      (kick?smooth(peak+.05,end-.09,t)*(1-smooth(end-.12,end,t)):0));
+    if(kick){
+      extension=smooth(.265,peak,t)*(1-smooth(.48,.675,t));
+      wind=(1-extension)*smooth(.14,.29,t)*(1-smooth(.65,.84,t));
+    } else {
+      extension=smooth(.10,peak,t)*(1-smooth(.28,end,t));
+      wind=(1-extension)*smooth(0,.12,t);
+    }
     if(queued && t>=end && guard>.99){
       strike={kind:queued,age:0,hit:false,combo:true};
       queued=null;
@@ -78,7 +91,7 @@ const diver = (() => {
     }
   }
   function contact(x,y,kind){
-    if(!strike || strike.hit || extension<.78 || !$("inventory").hidden) return;
+    if(!strike || strike.hit || extension<(kind==="kick" ? .62 : .78) || !$("inventory").hidden) return;
     const point=ctx.getTransform().transformPoint({x,y});
     strike.hit=shark.hit(point.x,point.y,kind);
   }
@@ -127,8 +140,10 @@ const diver = (() => {
     const kick=!far && strike?.kind==="kick";
     const swimHip=(-.12+swing*Math.sin(p))*stroke*hips-
       (far?1.52:1.82)*tuck*hips-spread*.13;
-    const chamber=kick ? -1.87*wind-1.42*extension : 0;
-    const hipAngle=(far ? -.63 : .04)+chamber;
+    const load=crouch+.72*landing;
+    const hipAngle=far
+      ? -.63-.56*load+.49*push+.42*flight
+      : .04-.53*load-2.04*wind-1.80*extension;
     joint(-5,(far ? 0 : hips)+spread*6,swimHip*(1-guard)+guard*hipAngle);
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
@@ -136,19 +151,22 @@ const diver = (() => {
     paint("M0 -8 C-13 -12 -20 -6 -32 -5 L-29 1 Q-14 -4 -8 3 L0 5Z",suit,0);
     paint("M-12 -6 Q-21 -6 -27 -3",null,.9,far?rubber:"#fff5a8");
     const knee=(.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips;
-    const bent=kick ? .61+wind*1.41-.49*extension : far ? .74 : .54;
+    const bent=far
+      ? .74+.88*load-.59*push+.66*flight
+      : .54+.71*load+1.62*wind-.39*extension;
     joint(-37,0,knee*(1-guard)+guard*bent);
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
     paint("M5 0 Q1 3 -5 1 L-8 5 Q1 9 5 5Z",rubber,1);
     paint("M-1 4 L-5 4 M-19 -3 L-20 1",null,.85,"#9cc6c6");
     const ankle=(-.18+.20*Math.sin(p-2.45))*stroke*hips+.42*tuck*hips;
-    joint(-31,0,ankle*(1-guard)+guard*(kick ? -.44+.55*extension : -.36));
+    joint(-31,0,ankle*(1-guard)+guard*(kick ? -.42+.52*extension : -.36-.48*flight));
     paint("M4 -4 Q-2 -8 -12 -4 L-17 1 L-9 5 L5 3Z",neoprene(-5,4),1);
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
     joint(-10,0,(.18*Math.sin(p-2.95)*stroke-.32*tuck*hips)*(1-guard));
     if(kick) {
       contact(1,0,"kick");
+      contact(-14,0,"kick");
       contact(-30,0,"kick");
     }
     paint("M2 -4 C-11 -6 -22 -12 -39 -9 L-35 -3 L-41 4 Q-19 2 -1 5Z",neoprene(-10,5),1);
@@ -244,7 +262,8 @@ const diver = (() => {
     const swimAngle=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*shoulders+spread*.34;
     const elbow=far ? .81 : 1.16;
     const straight=far ? .08 : .22;
-    const boxing=punch ? elbow+wind*.34+(straight-elbow)*extension : elbow;
+    const boxing=punch ? elbow+wind*.34+(straight-elbow)*extension :
+      elbow+(far ? -.48 : 1.16)*flight+.24*crouch;
     const a=swimAngle*(1-guard)+(boxing+1.43-lean)*guard;
     const shoulder=punch ? extension*9-wind*4 : -extension*3;
     joint(37,2*shoulders+spread*9+guard*((far?4:-3)+shoulder),a);
@@ -255,7 +274,8 @@ const diver = (() => {
     const bend=armed ? -a+(far ? .28:-.13)*shoulders :
       (-.85+.15*wave+stretch*.53)*(1-glide*.65)*shoulders;
     const folded=far ? -1.99 : -2.37;
-    const boxingBend=punch ? folded*(1-extension)-.13*extension : folded;
+    const boxingBend=punch ? folded*(1-extension)-.13*extension :
+      folded+(far ? .21 : 1.36)*flight;
     joint(24,0,(bend*(1-tuck)-1.4*tuck*shoulders)*(1-guard)+boxingBend*guard);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
     paint("M2 -4 Q7 -5 16 -3 L14 1 L4 2Z",suit,0);
@@ -292,8 +312,10 @@ const diver = (() => {
     // Rotate about the folded body's centre. Roll onto the stomach as the fins extend.
     const kick=strike?.kind==="kick";
     const cross=strike?.kind==="right";
-    lean=kick ? -.18*wind-.46*extension : (cross ? .24:.13)*extension-wind*.1;
-    ctx.translate((kick?9:cross?25:22)*extension-6*wind,guard*26-6*extension);
+    lean=kick ? .18*crouch-.27*wind-.52*extension+.14*landing : (cross ? .24:.13)*extension-wind*.1;
+    if(kick){
+      ctx.translate(23*flight+8*extension-7*crouch,26*guard+14*crouch-45*flight+10*landing);
+    } else ctx.translate((cross?25:22)*extension-6*wind,guard*26-6*extension);
     ctx.rotate(trim*(1-guard)+guard*(-1.43+lean));
     ctx.translate(-14*tuck,-13*tuck*roll);
     ctx.lineJoin = "round";
@@ -347,6 +369,7 @@ const diver = (() => {
     facingSide=direction;
     strike=null;
     wind=extension=guard=lean=0;
+    jump(0);
     queued=null;
     bubbles=[];
     harpoon.reset();

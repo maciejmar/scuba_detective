@@ -227,6 +227,7 @@ function draw(time,dt) {
   shark.draw();
   harpoon.draw(dt);
   diver.draw(dt,vx,vy);
+  shark.drawImpacts();
   if(state.equipped==="compass"){
     const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id));
     if(target) drawLabel("◆ "+target.label,target.x,target.y+77);

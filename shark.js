@@ -2,7 +2,62 @@
 const shark = (() => {
   let x,y,dir,phase,elapsed,clock,sting,fall;
   let hurt=0, beat=0, tilt=0;
+  const impacts=[];
+  function splash(px,py,kind){
+    const power=kind==="kick"?1.25:kind==="shot"?1.1:1;
+    const drops=[];
+    for(let i=0;i<24;i++){
+      const a=i*2.39996;
+      const speed=(70+Math.random()*180)*power;
+      drops.push({vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-38,
+        size:.8+Math.random()*2,life:.22+Math.random()*.32});
+    }
+    impacts.push({px,py,age:0,power,drops});
+  }
+  function drawImpacts(){
+    for(const {px,py,age,power,drops} of impacts){
+      ctx.save();
+      ctx.translate(px,py);
+      ctx.lineCap="round";
+      // Foam at contact, followed by a pressure ring and drifting spray.
+      if(age<.24){
+        const u=age/.24;
+        const radius=(8+32*(1-(1-u)**2))*power;
+        const glow=ctx.createRadialGradient(0,0,0,0,0,radius);
+        glow.addColorStop(0,"#ffffff");
+        glow.addColorStop(.4,"#9cffffbb");
+        glow.addColorStop(1,"#59efff00");
+        ctx.globalAlpha=1-u;
+        ctx.fillStyle=glow;
+        ctx.fillRect(-radius,-radius,2*radius,2*radius);
+        ctx.strokeStyle="#dcffff";
+        ctx.lineWidth=3*(1-u);
+        ctx.beginPath();
+        ctx.ellipse(0,0,radius*.73,radius,-.35,0,Math.PI*2);
+        ctx.stroke();
+      }
+      for(const d of drops){
+        if(age>=d.life) continue;
+        const u=age/d.life;
+        const distance=(1-Math.exp(-4*age))*.25;
+        const dx=d.vx*distance,dy=d.vy*distance-60*age*age;
+        ctx.globalAlpha=1-u*u;
+        ctx.strokeStyle="#bdffff";
+        ctx.lineWidth=d.size*(1-u);
+        ctx.beginPath();
+        ctx.moveTo(dx,dy);
+        ctx.lineTo(dx-d.vx*.052*(1-u),dy-d.vy*.052*(1-u));
+        ctx.stroke();
+        ctx.fillStyle="#f1ffff";
+        ctx.beginPath();
+        ctx.arc(dx,dy,d.size*(1-u*.65),0,Math.PI*2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
   function reset(){
+    impacts.length=0;
     dir=state.x<W/2?-1:1;
     x=dir<0?930:215;
     y=state.y;
@@ -13,6 +68,9 @@ const shark = (() => {
   function active(){ return state.room==="wreck" && state.sharkHP>0 && state.hp>0; }
   function update(dt){
     if(state.room!=="wreck") return;
+    for(let i=impacts.length-1;i>=0;i--){
+      if((impacts[i].age+=dt)>.55) impacts.splice(i,1);
+    }
     if(!state.sharkHP){fall=Math.max(0,fall-dt);return;}
     if(!active()) return;
     hurt=Math.max(0,hurt-dt);
@@ -55,6 +113,9 @@ const shark = (() => {
     const localX=(px-x)*dir, localY=py-y;
     const extra=kind==="shot"?0:12;
     if(((localX-12)/(105+extra))**2+(localY/(35+extra))**2>1) return false;
+    // Clamp the effect to the body when the fist or fin overlaps the hitbox edge.
+    const scale=Math.max(1,Math.hypot((localX-12)/105,localY/35));
+    splash(x+dir*(12+(localX-12)/scale),y+localY/scale,kind);
     if(kind==="shot"){
       state.spears.push({x:localX*.78,y:localY*.7+(state.spears.length-1)*6,
         angle:Math.atan2(Math.sin(angle),dir*Math.cos(angle))+(state.spears.length-1)*.41});
@@ -156,7 +217,7 @@ const shark = (() => {
     if(sting>0 && state.sharkHP) drawLabel("Rekin "+state.sharkHP+" / 6",x,y-81);
     else if(phase==="warn" && state.sharkHP) drawLabel("!  Atak",x,y-101,true);
   }
-  return {reset,hit,update,draw,get recoil(){
+  return {reset,hit,update,draw,drawImpacts,get recoil(){
     return dir*16*Math.sin(Math.PI*hurt/.42);
   }};
 })();
