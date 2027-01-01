@@ -17,7 +17,7 @@ anchor = '    location = /manifest.webmanifest {'
 block = """    location = /api/captain {
         client_max_body_size 2k;
         proxy_set_header X-Real-IP $remote_addr;
-        proxy_read_timeout 45s;
+        proxy_read_timeout 72s;
         proxy_pass http://127.0.0.1:8357;
     }
 
@@ -25,7 +25,10 @@ block = """    location = /api/captain {
 if config.count('server_name scuba-detective.webaby.io;') != 2 or config.count(anchor) != 1:
     raise SystemExit('Konfiguracja hosta różni się od oczekiwanej. Pominięto zmianę.')
 if 'location = /api/captain' in config:
-    if block not in config:
+    old_block = block.replace('proxy_read_timeout 72s;', 'proxy_read_timeout 45s;')
+    if old_block in config:
+        path.write_text(config.replace(old_block, block, 1))
+    elif block not in config:
         raise SystemExit('Istnieje inna konfiguracja /api/captain. Pominięto zmianę.')
 else:
     path.write_text(config.replace(anchor, block + anchor, 1))

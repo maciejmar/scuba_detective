@@ -39,7 +39,7 @@ const captainChat = (() => {
     log("player",message);
     history.scrollTop=history.scrollHeight;
     let errorMessage="";
-    const timeout=AbortSignal.timeout(48000);
+    const timeout=AbortSignal.timeout(75000);
     try{
       const response=await fetch("./api/captain",{
         method:"POST", headers:{"Content-Type":"application/json"}, signal:timeout,
