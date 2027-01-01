@@ -46,6 +46,40 @@ const diver = (() => {
   let bubbles = [];
   let strike=null, wind=0, extension=0, guard=0, lean=0;
   let queued=null;
+  let spin=0, sweepLeg=0;
+  const wake=[];
+  function roundhouse(t){
+    // Lead with the shoulders, draw in the trailing knee and whip the heel across.
+    spin=smooth(.08,.47,t)*(1-smooth(.62,.95,t));
+    sweepLeg=smooth(.19,.57,t)*(1-smooth(.65,.94,t));
+    shoulders=Math.cos(Math.PI*spin);
+    roll=Math.cos(Math.PI*smooth(.12,.52,t)*(1-smooth(.62,.99,t)));
+    hips=Math.cos(Math.PI*sweepLeg);
+    crouch=smooth(0,.14,t)*(1-smooth(.14,.28,t));
+    push=smooth(.12,.27,t)*(1-smooth(.27,.40,t));
+    flight=smooth(.15,.55,t)*(1-smooth(.61,.96,t));
+    landing=smooth(.80,.97,t)*(1-smooth(.97,1.14,t));
+    extension=smooth(.34,.55,t)*(1-smooth(.61,.84,t));
+    wind=(1-extension)*smooth(.13,.33,t)*(1-smooth(.76,.97,t));
+  }
+  function drawWake(dt){
+    for(const point of wake) point.age+=dt;
+    while(wake.length && wake[0].age>.16) wake.shift();
+    ctx.save();
+    ctx.lineCap="round";
+    for(let i=1;i<wake.length;i++){
+      const a=wake[i-1], b=wake[i];
+      const fade=1-b.age/.16;
+      ctx.globalAlpha=fade*.72;
+      ctx.strokeStyle="#acffff";
+      ctx.lineWidth=1+fade*3;
+      ctx.beginPath();
+      ctx.moveTo(a.x,a.y);
+      ctx.lineTo(b.x,b.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   let crouch=0, flight=0, push=0, landing=0;
   function jump(t){
     // Compress, push from the rear leg, float over the strike and absorb the return.
@@ -68,13 +102,14 @@ const diver = (() => {
     const kick=strike.kind==="kick";
     const start=strike.combo ? 0 : .28;
     const t=strike.age-start;
-    const end=kick ? .96 : .48;
+    const spinning=strike.kind==="spin";
+    const end=spinning ? 1.14 : kick ? .96 : .48;
     const peak=kick ? .415 : .23;
     jump(kick ? t : 0);
     // Rise into guard, load the hip, extend, then retract before lowering.
     guard=(strike.combo?1:smooth(0,start,strike.age))*(1-smooth(end,end+.3,t));
-    wind=smooth(0,peak*.58,t)*(1-smooth(peak*.58,peak,t));
-    if(kick){
+    if(spinning) roundhouse(t);
+    else if(kick){
       extension=smooth(.265,peak,t)*(1-smooth(.48,.675,t));
       wind=(1-extension)*smooth(.14,.29,t)*(1-smooth(.65,.84,t));
     } else {
@@ -137,13 +172,17 @@ const diver = (() => {
     const p = phase + (far ? Math.PI : 0);
     const swing = .12 + .25*effort;
     const spread=(far?-1:1)*(1-hips*hips);
-    const kick=!far && strike?.kind==="kick";
+    const kick=!far && (strike?.kind==="kick" || strike?.kind==="spin");
     const swimHip=(-.12+swing*Math.sin(p))*stroke*hips-
       (far?1.52:1.82)*tuck*hips-spread*.13;
     const load=crouch+.72*landing;
-    const hipAngle=far
+    let hipAngle=far
       ? -.63-.56*load+.49*push+.42*flight
       : .04-.53*load-2.04*wind-1.80*extension;
+    if(strike?.kind==="spin"){
+      hipAngle=far ? -.63-.55*load+.52*push+1.79*flight :
+        .04-.53*load+.88*wind*(1-2*sweepLeg)-1.12*extension;
+    }
     joint(-5,(far ? 0 : hips)+spread*6,swimHip*(1-guard)+guard*hipAngle);
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
@@ -151,9 +190,13 @@ const diver = (() => {
     paint("M0 -8 C-13 -12 -20 -6 -32 -5 L-29 1 Q-14 -4 -8 3 L0 5Z",suit,0);
     paint("M-12 -6 Q-21 -6 -27 -3",null,.9,far?rubber:"#fff5a8");
     const knee=(.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips;
-    const bent=far
+    let bent=far
       ? .74+.88*load-.59*push+.66*flight
       : .54+.71*load+1.62*wind-.39*extension;
+    if(strike?.kind==="spin"){
+      bent=far ? .74+.8*load-.5*push-2.02*flight :
+        .54+.71*load-0.12*wind-.66*extension;
+    }
     joint(-37,0,knee*(1-guard)+guard*bent);
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
@@ -165,6 +208,10 @@ const diver = (() => {
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
     joint(-10,0,(.18*Math.sin(p-2.95)*stroke-.32*tuck*hips)*(1-guard));
     if(kick) {
+      if(strike.kind==="spin" && extension>.03 && !$("inventory").hidden){
+        const {x,y}=ctx.getTransform().transformPoint({x:-36,y:0});
+        wake.push({x,y,age:0});
+      }
       contact(1,0,"kick");
       contact(-14,0,"kick");
       contact(-30,0,"kick");
@@ -210,7 +257,7 @@ const diver = (() => {
     joint(44,-4*shoulders,((.04*Math.sin(phase*.5)-pitch*.26)*(1-tuck)+.47*tuck)*shoulders);
     // The chin stays down while the shoulders rise.
     ctx.translate(15, -4+guard*7);
-    ctx.rotate(guard*(1.55-lean));
+    ctx.rotate(guard*(1.55-lean)-spin*3.23);
     ctx.translate(-15,4);
     // Hood and jaw share a continuous contour down into the neck seal.
     paint("M-5 -6 Q4 -6 7 -12 C10 -18 19 -20 25 -16 Q29 -14 29 -8 L28 1 L27 8 L25 11 L17 11 L9 6 L-2 8Z",neoprene(-18,10),1.25);
@@ -262,8 +309,9 @@ const diver = (() => {
     const swimAngle=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*shoulders+spread*.34;
     const elbow=far ? .81 : 1.16;
     const straight=far ? .08 : .22;
-    const boxing=punch ? elbow+wind*.34+(straight-elbow)*extension :
+    let boxing=punch ? elbow+wind*.34+(straight-elbow)*extension :
       elbow+(far ? -.48 : 1.16)*flight+.24*crouch;
+    if(spin) boxing+=((far ? 2.45 : 1.97)-boxing)*spin;
     const a=swimAngle*(1-guard)+(boxing+1.43-lean)*guard;
     const shoulder=punch ? extension*9-wind*4 : -extension*3;
     joint(37,2*shoulders+spread*9+guard*((far?4:-3)+shoulder),a);
@@ -276,7 +324,8 @@ const diver = (() => {
     const folded=far ? -1.99 : -2.37;
     const boxingBend=punch ? folded*(1-extension)-.13*extension :
       folded+(far ? .21 : 1.36)*flight;
-    joint(24,0,(bend*(1-tuck)-1.4*tuck*shoulders)*(1-guard)+boxingBend*guard);
+    const elbowBend=boxingBend*(1-spin)+(far ? 1.02 : 1.89)*spin;
+    joint(24,0,(bend*(1-tuck)-1.4*tuck*shoulders)*(1-guard)+elbowBend*guard);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
     paint("M2 -4 Q7 -5 16 -3 L14 1 L4 2Z",suit,0);
     if(!far) paint("M14 -5 L19 -5 L19 4 L14 4Z",teal,1.2);
@@ -297,6 +346,7 @@ const diver = (() => {
   function draw(dt, vx, vy, armed=state.equipped==="harpoon") {
     animateStrike(dt);
     if(strike) armed=false;
+    drawWake(dt);
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
     effort += (speed-effort)*(1-Math.exp(-6*dt));
     phase += dt*(1.6+stroke*(.6+effort*5.5));
@@ -313,7 +363,10 @@ const diver = (() => {
     const kick=strike?.kind==="kick";
     const cross=strike?.kind==="right";
     lean=kick ? .18*crouch-.27*wind-.52*extension+.14*landing : (cross ? .24:.13)*extension-wind*.1;
-    if(kick){
+    if(strike?.kind==="spin"){
+      lean=.21*crouch-.38*wind-.83*extension+.19*landing;
+      ctx.translate(39*flight+11*extension-10*crouch,26*guard+17*crouch-58*flight+11*landing);
+    } else if(kick){
       ctx.translate(23*flight+8*extension-7*crouch,26*guard+14*crouch-45*flight+10*landing);
     } else ctx.translate((cross?25:22)*extension-6*wind,guard*26-6*extension);
     ctx.rotate(trim*(1-guard)+guard*(-1.43+lean));
@@ -370,6 +423,8 @@ const diver = (() => {
     strike=null;
     wind=extension=guard=lean=0;
     jump(0);
+    spin=sweepLeg=0;
+    wake.length=0;
     queued=null;
     bubbles=[];
     harpoon.reset();

@@ -118,6 +118,7 @@ function moveTo(room, x) {
     showMessage("Przejście do głębi wymaga klucza z kajuty kapitana.", 3.5);
     return;
   }
+  cancelKick();
   diver.reset(facing);
   if(room==="cabin" || state.room==="cabin") { vx=vy=0; state.y=485; }
   state.room = room;
@@ -242,6 +243,7 @@ function updateUI() {
   $("enemy").hidden=state.room!=="wreck";
   $("enemy").textContent=state.sharkHP ? "Rekin "+state.sharkHP+"/6" : "Rekin pokonany";
   $("rematch").hidden=state.room!=="wreck" || !!state.sharkHP || !state.hp || !$("inventory").hidden;
+  if(!state.hp || !$("inventory").hidden) cancelKick();
   $("death").hidden=!!state.hp;
   $("inventory-toggle").disabled=!state.hp;
   $("fire").hidden=state.equipped!=="harpoon";
@@ -303,8 +305,40 @@ function attack(kind){
   if(ready && state.hp && $("inventory").hidden) diver.attack(kind);
 }
 for(const button of document.querySelectorAll("[data-attack]")){
-  button.addEventListener("click",()=>attack(button.dataset.attack));
+  if(button.dataset.attack!=="kick") button.addEventListener("click",()=>attack(button.dataset.attack));
 }
+const kickButton=$("kick");
+let kickHold=null;
+function startKick(source){
+  if(kickHold || !ready || !state.hp || !$("inventory").hidden) return;
+  kickButton.classList.add("charging");
+  const timer=setTimeout(()=>{
+    kickHold.triggered=true;
+    kickButton.classList.remove("charging");
+    attack("spin");
+  },350);
+  kickHold={source,timer,triggered:false};
+}
+function endKick(source,cancel=false){
+  if(!kickHold || kickHold.source!==source) return;
+  clearTimeout(kickHold.timer);
+  const tap=!cancel && !kickHold.triggered;
+  kickHold=null;
+  kickButton.classList.remove("charging");
+  if(tap) attack("kick");
+}
+function cancelKick(){ endKick(kickHold?.source,true); }
+kickButton.addEventListener("pointerdown",e=>{
+  if(e.button!==0) return;
+  kickButton.setPointerCapture(e.pointerId);
+  startKick(e.pointerId);
+});
+kickButton.addEventListener("pointerup",e=>endKick(e.pointerId));
+for(const type of ["pointercancel","lostpointercapture"]){
+  kickButton.addEventListener(type,e=>endKick(e.pointerId,true));
+}
+kickButton.addEventListener("contextmenu",e=>e.preventDefault());
+kickButton.addEventListener("click",e=>{ if(e.detail===0) attack("kick"); });
 $("restart").addEventListener("click",()=>{
   if(state.hp) return;
   state.hp=3;
@@ -326,7 +360,8 @@ $("rematch").addEventListener("click",()=>{
 });
 document.addEventListener("keydown", (event) => {
   if(!state.hp) return;
-  const strike={KeyJ:"left",KeyK:"right",KeyL:"kick"}[event.code];
+  if(event.code==="KeyL" && !event.repeat) startKick("key");
+  const strike={KeyJ:"left",KeyK:"right"}[event.code];
   if(strike && !event.repeat) attack(strike);
   if(event.code==="Escape") $("inventory-close").click();
   if(event.code==="Space" && !$("inventory").hidden) return;
@@ -340,8 +375,8 @@ document.addEventListener("keydown", (event) => {
   if (!event.repeat && (event.code === "KeyE" || event.code === "Space")) { interact(); event.preventDefault(); }
   if (!event.repeat && event.code === "KeyI") $("inventory-toggle").click();
 });
-document.addEventListener("keyup", (event) => { if (keyMap[event.code]) held.delete(keyMap[event.code]); });
-window.addEventListener("blur", () => held.clear());
+document.addEventListener("keyup", (event) => { if(event.code==="KeyL") endKick("key"); if (keyMap[event.code]) held.delete(keyMap[event.code]); });
+window.addEventListener("blur", () => { held.clear(); cancelKick(); });
 for (const button of document.querySelectorAll("[data-dir]")) {
   const dir = button.dataset.dir;
   button.addEventListener("pointerdown", (event) => { button.setPointerCapture(event.pointerId); held.add(dir); event.preventDefault(); });
