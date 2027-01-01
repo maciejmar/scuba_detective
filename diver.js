@@ -5,9 +5,10 @@ const diver = (() => {
   const ink = "#071d30", rubber = "#12344a", gold = "#ffc414";
   let phase = 0, pitch = 0, effort = 0, reach = 0, breath = 0;
   // A turn is reversible if the player changes their mind mid-stroke.
-  const turnSeconds=.82;
-  let roll=1;
-  let facingSide=1, progress=0, tuck=0, side=1, glide=0;
+  const turnSeconds=1.18;
+  let mirrorAxis=0;
+  let roll=1, hips=1, shoulders=1, surface=1;
+  let facingSide=1, progress=0, tuck=0, glide=0;
   function smooth(a,b,t) {
     const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
     return u*u*(3-2*u);
@@ -15,17 +16,38 @@ const diver = (() => {
   function advanceTurn(dt,direction) {
     progress=Math.max(0,progress+(direction===facingSide?-dt:dt)/turnSeconds);
     if(progress>=1) { facingSide=direction; progress=0; }
-    tuck=smooth(.03,.44,progress)*(1-smooth(.5,.8,progress));
-    glide=smooth(.56,.82,progress)*(1-smooth(.84,1,progress));
-    roll=Math.cos(Math.PI*smooth(.52,.9,progress));
-    side=Math.abs(roll);
+    const t=progress*turnSeconds;
+    tuck=smooth(.025,.36,t)*(1-smooth(.41,.69,t));
+    glide=smooth(.47,.71,t)*(1-smooth(.98,turnSeconds,t));
+    // Signed projections of the longitudinal roll. The hips trail the shoulders.
+    shoulders=1-2*smooth(.44,1.05,t);
+    roll=1-2*smooth(.48,1.10,t);
+    hips=1-2*smooth(.54,1.14,t);
   }
   let bubbles = [];
   function paint(d, fill, width = 1.5, stroke = ink) {
     if (!paths.has(d)) paths.set(d, new Path2D(d));
     const path = paths.get(d);
-    if (fill) { ctx.fillStyle = fill; ctx.fill(path); }
-    if (width) { ctx.lineWidth = width; ctx.strokeStyle = stroke; ctx.stroke(path); }
+    // Blend only the two sides of the fabric, never the positions of joints.
+    const blend=smooth(-.4,.4,surface);
+    const alpha=ctx.globalAlpha;
+    if(fill) ctx.fillStyle=fill;
+    if(width) {ctx.lineWidth=width; ctx.strokeStyle=stroke;}
+    if(blend>0) {
+      ctx.globalAlpha=alpha*blend;
+      if(fill) ctx.fill(path);
+      if(width) ctx.stroke(path);
+    }
+    if(blend<1) {
+      ctx.save();
+      if(mirrorAxis) ctx.translate(0,2*mirrorAxis);
+      ctx.scale(1,-1);
+      ctx.globalAlpha=alpha*(1-blend);
+      if(fill) ctx.fill(path);
+      if(width) ctx.stroke(path);
+      ctx.restore();
+    }
+    ctx.globalAlpha=alpha;
   }
   function shade(top, bottom, colors) {
     const g = ctx.createLinearGradient(0, top, 0, bottom);
@@ -41,26 +63,27 @@ const diver = (() => {
   const yellow = (a,b) => shade(a,b,["#fff6a0","#ffdc25","#ffb409","#b84e08"]);
   function leg(far) {
     ctx.save();
+    surface=hips;
     const p = phase + (far ? Math.PI : 0);
     const swing = .12 + .25*effort;
-    const spread=(far?-1:1)*(1-side)*Math.sign(roll);
+    const spread=(far?-1:1)*(1-hips*hips);
     const stroke=(1-tuck)*(1-glide);
-    joint(-5,(far ? 0 : 1)+spread*6,(-.12+swing*Math.sin(p))*stroke*side-
-      (far?1.52:1.82)*tuck*side+spread*.21);
+    joint(-5,(far ? 0 : hips)+spread*6,(-.12+swing*Math.sin(p))*stroke*hips-
+      (far?1.52:1.82)*tuck*hips-spread*.13);
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
     paint("M6 -7 C-5 -14 -18 -9 -27 -6 L-39 -4 Q-45 0 -39 5 C-25 5 -19 10 -5 9 Q9 10 6 -7Z",neoprene(-10,8),1);
     paint("M0 -8 C-13 -12 -20 -6 -32 -5 L-29 1 Q-14 -4 -8 3 L0 5Z",suit,0);
     paint("M-12 -6 Q-21 -6 -27 -3",null,.9,far?rubber:"#fff5a8");
-    joint(-37,0,(.32+.29*Math.sin(p-1.42))*stroke+2.25*tuck*side);
+    joint(-37,0,(.32+.29*Math.sin(p-1.42))*stroke*hips+2.25*tuck*hips);
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
     paint("M5 0 Q1 3 -5 1 L-8 5 Q1 9 5 5Z",rubber,1);
     paint("M-1 4 L-5 4 M-19 -3 L-20 1",null,.85,"#9cc6c6");
-    joint(-31,0,(-.18+.20*Math.sin(p-2.45))*stroke+.42*tuck*side);
+    joint(-31,0,(-.18+.20*Math.sin(p-2.45))*stroke*hips+.42*tuck*hips);
     paint("M4 -4 Q-2 -8 -12 -4 L-17 1 L-9 5 L5 3Z",neoprene(-5,4),1);
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
-    joint(-10,0,.18*Math.sin(p-2.95)*stroke-.32*tuck*side);
+    joint(-10,0,.18*Math.sin(p-2.95)*stroke*hips-.32*tuck*hips);
     paint("M2 -4 C-11 -6 -22 -12 -39 -9 L-35 -3 L-41 4 Q-19 2 -1 5Z",neoprene(-10,5),1);
     paint("M-4 -3 Q-20 -9 -36 -8 L-33 -5 Q-19 -6 -4 -1Z M-5 2 L-35 1 L-37 3 L-6 4Z",far?"#269ca3":gold,0);
     paint("M-9 0 L-29 -2",null,.85,"#6997a8");
@@ -68,6 +91,7 @@ const diver = (() => {
   }
 
   function torso() {
+    surface=roll;
     // Rounded seat, lumbar curve and wider rib cage under the buoyancy vest.
     paint("M-18 -4 C-15 -15 -6 -16 3 -13 C15 -9 24 -16 38 -14 Q46 -13 51 -6 L46 5 Q41 14 29 13 C16 12 13 8 1 10 L-9 9 Q-20 6 -18 -4Z",neoprene(-14,10),1.2);
     paint("M-17 -5 Q-13 -16 0 -12 Q5 -11 8 -11 L8 0 Q1 -6 -6 -4 L-17 -2Z",yellow(-13,2),0);
@@ -80,7 +104,9 @@ const diver = (() => {
     paint("M16 -12 Q27 -19 42 -15 L46 -9 Q32 -4 30 12 L21 10 L24 0 L17 2Z",neoprene(-14,9),1);
     paint("M18 -6 L26 -8 M18 -3 L24 -5",null,1,"#80a2af");
     ctx.save();
-    ctx.translate(0,19*(1-side));
+    // The tank travels across the back in one continuous arc.
+    mirrorAxis=-19.5;
+    ctx.translate(0,19.5*(1-roll));
     // Brushed cylinder, mounting bands and valve.
     paint("M-2 -14 Q-6 -22 2 -26 L34 -26 Q41 -26 42 -20 Q42 -14 36 -13 L3 -13Z",shade(-26,-13,["#7399af","#f5ffff","#93b6c4","#456275","#132f42"]),1.2);
     paint("M1 -25 L1 -14 M32 -25 L32 -14",null,3,rubber);
@@ -89,18 +115,20 @@ const diver = (() => {
     paint("M15 -21 L22 -21 L22 -17 L15 -17Z",gold,.5);
     paint("M41 -22 L46 -22 L46 -18 L41 -18Z","#76939e",1);
     paint("M44 -23 L44 -26",null,3,"#ff7538");
+    mirrorAxis=0;
     ctx.restore();
   }
 
   function head() {
     ctx.save();
-    joint(44,-4*side,((.04*Math.sin(phase*.5)-pitch*.26)*(1-tuck)+.47*tuck)*side);
+    surface=shoulders;
+    joint(44,-4*shoulders,((.04*Math.sin(phase*.5)-pitch*.26)*(1-tuck)+.47*tuck)*shoulders);
     // Hood and jaw share a continuous contour down into the neck seal.
     paint("M-5 -6 Q4 -6 7 -12 C10 -18 19 -20 25 -16 Q29 -14 29 -8 L28 1 L27 8 L25 11 L17 11 L9 6 L-2 8Z",neoprene(-18,10),1.25);
     paint("M4 -7 Q8 -18 19 -17 Q11 -15 10 -7 L8 0 L3 2Z",gold,0);
     paint("M8 -12 Q13 -18 21 -16",null,.9,"#fff6b8");
     paint("M1 3 L8 1 L13 5 L7 4Z","#436176",0);
-    const profile=smooth(.12,.75,side);
+    const profile=smooth(.32,.89,Math.abs(shoulders));
     ctx.globalAlpha=profile;
     if (profile>0) {
       // Exposed temple, cheekbone and a square chin below the regulator.
@@ -127,35 +155,36 @@ const diver = (() => {
       paint("M3 -6 Q16 -3 29 -6",null,3,dark);
       paint("M8 -12 Q18 -8 26 -13",null,1,"#567f95");
     }
-    const mouth=ctx.getTransform().transformPoint({x:28,y:4});
+    const mouth=ctx.getTransform().transformPoint({x:28,y:4*shoulders});
     ctx.restore();
     return mouth;
   }
 
   function arm(far,armed,aimReady) {
     ctx.save();
+    surface=shoulders;
     const wave=Math.sin(phase*.5+(far?Math.PI:0));
     const stretch=Math.sin(reach*Math.PI);
     const relaxed=armed ? (far ? .36:.85)+harpoon.recoil*.19 :
       (far ? .45:1.04)+wave*.16-stretch*.68-effort*.22;
     const sweep=armed ? 1.18 : 1.85;
-    const spread=(far?-1:1)*(1-side)*Math.sign(roll);
-    const a=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*side+spread*.55;
-    joint(37,2*side+spread*9,a);
+    const spread=(far?-1:1)*(1-shoulders*shoulders);
+    const a=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*shoulders+spread*.34;
+    joint(37,2*shoulders+spread*9,a);
     const suit=far?"#be770f":yellow(-8,7);
     paint("M-6 -4 Q-2 -11 8 -7 Q14 -5 25 -4 Q30 1 24 5 L13 5 Q-8 10 -6 -4Z",suit,1);
     paint("M-6 -3 Q-4 -9 3 -8 L7 -6 Q0 -3 2 6 Q-8 6 -6 -3Z",rubber,.7);
     paint("M6 -5 L8 4 M9 -5 L11 4",null,1.3,ink);
-    const bend=armed ? -a+(far ? .28:-.13) : -.85+.15*wave+stretch*.53;
-    joint(24,0,(bend*(1-tuck)-1.4*tuck)*(1-glide*.65)*side);
+    const bend=armed ? -a+(far ? .28:-.13)*shoulders :
+      (-.85+.15*wave+stretch*.53)*(1-glide*.65)*shoulders;
+    joint(24,0,bend*(1-tuck)-1.4*tuck*shoulders);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
     paint("M2 -4 Q7 -5 16 -3 L14 1 L4 2Z",suit,0);
     if(!far) paint("M14 -5 L19 -5 L19 4 L14 4Z",teal,1.2);
-    joint(23,0,(armed ? (far?-.28:.13) : .08)*side);
+    joint(23,0,(armed ? (far?-.28:.13) : .08)*shoulders);
     if(armed&&!far) {
       ctx.save();
-      ctx.translate(0,(1-side)*11);
-      harpoon.mount(aimReady);
+      harpoon.mount(aimReady,shoulders);
       ctx.restore();
     }
     paint(armed ? "M-4 -3 L1 -5 Q6 -5 6 -2 L5 3 Q3 6 -5 3Z" :
@@ -171,17 +200,16 @@ const diver = (() => {
     pitch += (Math.atan2(vy,Math.abs(vx)+70)*.91-pitch)*(1-Math.exp(-7*dt));
     reach = Math.max(0,reach-dt*2);
     const bob = Math.sin(breath*2.56)*2.6;
-    const rolled=roll<0;
-    const rotation=Math.PI*smooth(.04,.69,progress);
-    const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.35,progress)+smooth(.72,1,progress));
+    const t=progress*turnSeconds;
+    const rotation=Math.PI*smooth(.033,.57,t);
+    const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.29,t)-smooth(.94,turnSeconds,t));
     ctx.save();
     ctx.translate(state.x,state.y+bob+10*tuck);
     ctx.scale(facingSide,1);
     ctx.rotate(rotation);
     // Rotate about the folded body's centre. Roll onto the stomach as the fins extend.
-    if(rolled) ctx.scale(1,-1);
     ctx.rotate(trim);
-    ctx.translate(-14*tuck,-13*tuck*side);
+    ctx.translate(-14*tuck,-13*tuck*roll);
     ctx.lineJoin = "round";
     ctx.lineCap="round";
     const armed=state.equipped==="harpoon";
@@ -189,11 +217,8 @@ const diver = (() => {
     arm(true,armed);
     leg(false);
     torso();
-    // The gun passes behind the head on the far side of the roll.
-    const behind=armed && rolled && side<.93;
-    if(behind) arm(false,armed,false);
     const mouth=head();
-    if(!behind) arm(false,armed,progress===0);
+    arm(false,armed,progress===0);
     ctx.restore();
     breath += dt;
     if (breath > 2.45) {
@@ -216,7 +241,8 @@ const diver = (() => {
   function drive(dt,direction) {
     advanceTurn(dt,direction);
     if (!progress) return 1;
-    return 1-.93*smooth(0,.19,progress)+1.2*smooth(.54,.8,progress)-.27*smooth(.8,1,progress);
+    const t=progress*turnSeconds;
+    return 1-.93*smooth(0,.16,t)+1.2*smooth(.44,.67,t)-.27*smooth(.67,.94,t);
   }
-  return {draw,drive, grab(){reach=1;}, reset(direction=1){progress=tuck=glide=0; side=roll=1; facingSide=direction; bubbles=[];harpoon.reset();}};
+  return {draw,drive, grab(){reach=1;}, reset(direction=1){progress=tuck=glide=0; hips=shoulders=roll=1; facingSide=direction; bubbles=[];harpoon.reset();}};
 })();

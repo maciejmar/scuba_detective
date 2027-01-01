@@ -11,11 +11,12 @@ const harpoon = (() => {
       particles.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed-38,life:.48});
     }
   }
-  function mount(aimReady) {
+  function mount(aimReady,roll) {
     // The hand transform includes the diver's pitch, position and facing.
     const recoil=7*Math.sin(Math.min(1,(.78-cooldown)/.28)*Math.PI);
     ctx.save();
-    ctx.translate(-13-recoil,-15);
+    ctx.translate(-13-recoil,-11*roll);
+    ctx.translate(0,-4);
     ctx.rotate(-recoil*.012);
     if(requested && aimReady){
       const transform=ctx.getTransform();
@@ -28,11 +29,32 @@ const harpoon = (() => {
     }
     const img=images.harpoon;
     if(img.naturalWidth){
-      ctx.drawImage(img,0,6,80,18,0,6,80,18);
-      if(cooldown<.32){
-        ctx.globalAlpha=1-cooldown/.32;
-        ctx.drawImage(img,0,0,80,6,-cooldown*44,0,80,6);
+      // Keep the shaft aligned with the hand as the grip passes behind it.
+      const barrel=4+6*roll;
+      // Rotate the markings around the shaft without changing its line of travel.
+      const face=(offset,opacity)=>{
+        ctx.save();
+        ctx.globalAlpha=opacity;
+        ctx.translate(0,barrel);
+        ctx.scale(1,offset);
+        ctx.drawImage(img,0,6,80,8,0,-4,80,8);
+        if(cooldown<.32){
+          ctx.globalAlpha*=1-cooldown/.32;
+          ctx.drawImage(img,0,0,80,6,-cooldown*44,-6*roll*offset-4,80,6);
+        }
+        ctx.restore();
+      };
+      if(roll>-1) face(1,(1+roll)/2);
+      if(roll<1) face(-1,(1-roll)/2);
+      const grip=10*Math.abs(roll);
+      if(grip>0) {
+        ctx.save();
+        ctx.translate(0,barrel);
+        ctx.scale(1,Math.sign(roll));
+        ctx.drawImage(img,0,14,80,10,0,4,80,grip);
+        ctx.restore();
       }
+
     }
     ctx.restore();
   }
