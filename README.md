@@ -18,13 +18,13 @@ Otwórz `http://127.0.0.1:8765`. W przeglądarce obsługującej PWA możesz zain
 - E lub dotykowe UŻYJ podnosi przedmiot i pozwala uzupełnić tlen w bazie.
 - Harpun leży na środku rafy, nad kompasem. Po podniesieniu nurek od razu trzyma go w dłoni. Płyń w stronę tarczy i naciśnij F, spację lub dotykowy przycisk Strzał. Po strzale harpun przeładowuje się automatycznie. Bez harpuna spacja działa jak E.
 - I otwiera ekwipunek i wstrzymuje walkę.
-- Przy wraku rekin ostrzega przed szarżą otwierając szczęki. Odpłyń w pionie lub uderz, gdy podpłynie. J to lewa pięść, K prawa, a L kopnięcie. Możesz też kliknąć przyciski pod grą.
+- Przy wraku rekin ostrzega przed szarżą otwierając szczęki. Odpłyń w pionie lub uderz, gdy podpłynie. J to lewa pięść, K prawa, a L kopnięcie. Możesz też kliknąć przyciski pod grą. Nurek przyjmuje pionową gardę przed ciosem. W trakcie ruchu możesz wybrać następny cios, by połączyć ataki w serię.
 - Rekin ma 6 punktów zdrowia. Trafienie harpunem lub kopnięcie odbiera 2 punkty, cios pięścią 1 punkt. Wbite strzały pozostają w ciele rekina. Trzecie ugryzienie zabija nurka. W bazie odzyskasz zdrowie i tlen. Zachowujesz ekwipunek i postęp walki.
 - Na rafie zbierz kompas i dziennik. Otwórz ekwipunek i wybierz ikonę, żeby wyposażyć przedmiot. Ponowne kliknięcie go odłoży.
 - Płyń w prawo do wraku. Przy oświetlonym wejściu naciśnij E i poszukaj klucza. Wypłyń z kajuty przez lewą krawędź. Po prawej stronie wraku jest przejście do głębi.
 - Gra zapisuje pozycję, tlen, zebrane przedmioty i wybór narzędzia w IndexedDB. Przy pierwszym uruchomieniu odczytuje poprzedni zapis z `localStorage`, które służy również jako zapis awaryjny.
 
-Żółty nurek jest animowany w Canvas 2D przez `diver.js`. Grafiki tła i przedmiotów można ponownie wyodrębnić przez `tools/migrate_assets.py` z Pillow. Gra nie korzysta już z podglądu PSB.
+Żółty nurek jest animowany w Canvas 2D przez `diver.js`. Rekin korzysta z oryginalnego `shark-1.png` skopiowanego do `assets/shark.png`. Animację ogona, płetwy i szczęki obsługuje `shark.js`. Grafiki tła i przedmiotów można ponownie wyodrębnić przez `tools/migrate_assets.py` z Pillow. Gra nie korzysta już z podglądu PSB.
 
 Test logiki uruchom poleceniem `node tools/smoke.cjs`.
 
