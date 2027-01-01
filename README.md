@@ -15,7 +15,8 @@ Otwórz `http://127.0.0.1:8765`. W przeglądarce obsługującej PWA możesz zain
 ## Sterowanie i aktualny zakres
 
 - WASD lub strzałki: pływanie. Na ekranie dotykowym: przyciski kierunkowe.
-- E lub spacja: podnieś przedmiot / uzupełnij tlen w bazie. Na ekranie dotykowym: UŻYJ.
+- E lub dotykowe UŻYJ podnosi przedmiot i pozwala uzupełnić tlen w bazie.
+- Harpun leży na środku rafy, nad kompasem. Po podniesieniu nurek od razu trzyma go w dłoni. Płyń w stronę tarczy i naciśnij F, spację lub dotykowy przycisk Strzał. Po strzale harpun przeładowuje się automatycznie. Bez harpuna spacja działa jak E.
 - I: ekwipunek.
 - Na rafie zbierz kompas i dziennik. Otwórz ekwipunek i wybierz ikonę, żeby wyposażyć przedmiot. Ponowne kliknięcie go odłoży.
 - Płyń w prawo do wraku. Przy oświetlonym wejściu naciśnij E i poszukaj klucza. Wypłyń z kajuty przez lewą krawędź. Po prawej stronie wraku jest przejście do głębi.

@@ -15,6 +15,7 @@ const rooms = {
 };
 
 const objects = [
+  { id: "harpoon", room: "reef", x: 535, y: 363, label: "Harpun", image: "harpoon", size: 106 },
   { id: "scroll", room: "reef", x: 810, y: 543, label: "Dziennik kapitana", image: "scroll", size: 76 },
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
   { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
@@ -22,7 +23,8 @@ const objects = [
   { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 90 },
 ];
 
-const images = {};
+const images = {harpoon:new Image()};
+images.harpoon.src="assets/harpoon.svg";
 for (const name of ["reef", "deep", "wreck", "scroll", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
@@ -87,7 +89,8 @@ function interact() {
   if (item) {
     diver.grab();
     state.collected.push(item.id);
-    showMessage(item.id==="treasure" ? "Skarb odzyskany! Wyprawa zakończona." : `Zebrano: ${item.label}`);
+    if(item.id==="harpoon") { state.equipped=item.id; showMessage("Harpun gotowy · F lub spacja, by strzelić"); }
+    else showMessage(item.id==="treasure" ? "Skarb odzyskany! Wyprawa zakończona." : `Zebrano: ${item.label}`);
     save();
     updateUI();
     return;
@@ -134,6 +137,7 @@ function update(dt, time) {
   state.y = Math.max(125, Math.min(H - 95, state.y));
   state.oxygen = Math.max(0, state.oxygen - dt * (swimming ? 0.95 : 0.42));
   if (state.oxygen === 0) {
+    diver.reset();
     state.room = "reef";
     state.x = 130;
     state.y = 510;
@@ -209,7 +213,8 @@ function draw(time,dt) {
     ctx.shadowBlur = 0;
     if (Math.hypot(object.x - state.x, object.y - state.y) < 105) drawLabel(`E · ${object.label}`, object.x, object.y - 56, true);
   }
-  diver.draw(dt,vx,vy,facing,time);
+  harpoon.draw(dt);
+  diver.draw(dt,vx,vy,facing);
   if(state.equipped==="compass"){
     const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id));
     if(target) drawLabel("◆ "+target.label,target.x,target.y+77);
@@ -220,6 +225,7 @@ function draw(time,dt) {
 }
 
 function updateUI() {
+  $("fire").hidden=state.equipped!=="harpoon";
   $("room-name").textContent = rooms[state.room].name;
   $("oxygen").textContent = `${Math.ceil(state.oxygen)}%`;
   $("treasures").textContent = String(Number(state.collected.includes("treasure")));
@@ -237,7 +243,7 @@ function updateUI() {
       save();
     };
     const img = document.createElement("img");
-    img.src = `assets/${object.image}.png`;
+    img.src = images[object.image].src;
     img.alt = "";
     const label = document.createElement("span");
     label.textContent = object.label;
@@ -245,6 +251,7 @@ function updateUI() {
     list.append(card);
   }
   $("detail").textContent=({
+    harpoon:"Płyń w kierunku celu. Strzelaj klawiszem F, spacją lub przyciskiem Strzał. Na rafie czeka tarcza.",
     scroll:"Dziennik • W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz.",
     compass:"Kompas wskazuje na ekranie pierwsze nieodnalezione znalezisko.",
     tube:"Luneta rozjaśnia otoczenie nurka.",
@@ -267,7 +274,12 @@ const keyMap = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 document.addEventListener("keydown", (event) => {
   if(event.code==="Escape") $("inventory").hidden=true;
-  if(event.code==="Space" && event.target.tagName==="BUTTON") return;
+  if(event.code==="Space" && !$("inventory").hidden) return;
+  if(state.equipped==="harpoon" && ["KeyF","Space"].includes(event.code)){
+    event.preventDefault();
+    if(!event.repeat) harpoon.fire();
+    return;
+  }
   const dir = keyMap[event.code];
   if (dir) { held.add(dir); event.preventDefault(); }
   if (!event.repeat && (event.code === "KeyE" || event.code === "Space")) { interact(); event.preventDefault(); }
@@ -282,6 +294,7 @@ for (const button of document.querySelectorAll("[data-dir]")) {
   button.addEventListener("pointercancel", () => held.delete(dir));
   button.addEventListener("lostpointercapture", () => held.delete(dir));
 }
+$("fire").addEventListener("click",harpoon.fire);
 $("touch-action").addEventListener("click", interact);
 $("inventory-toggle").addEventListener("click", () => { $("inventory").hidden = !$("inventory").hidden; updateUI(); });
 $("inventory-close").addEventListener("click", () => { $("inventory").hidden = true; });

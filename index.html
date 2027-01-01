@@ -27,6 +27,7 @@
           <button data-dir="down" class="down" aria-label="Płyń w dół">▼</button>
           <button data-dir="right" class="right" aria-label="Płyń w prawo">▶</button>
         </div>
+        <button id="fire" hidden class="action" type="button">Strzał</button>
         <button id="touch-action" class="action" type="button">UŻYJ</button>
       </div>
     </div>
@@ -35,9 +36,10 @@
       <div id="inventory-items" class="inventory-items"></div>
       <p id="detail"></p>
     </aside>
-    <footer>WASD / strzałki: pływanie · E / spacja: interakcja · I: ekwipunek · dotyk: przyciski na ekranie</footer>
+    <footer>WASD / strzałki: pływanie · E: interakcja · F / spacja: strzał · I: ekwipunek · dotyk: przyciski na ekranie</footer>
   </main>
   <script src="storage.js" defer></script>
+  <script src="harpoon.js" defer></script>
   <script src="diver.js" defer></script>
   <script src="wreck.js" defer></script>
   <script src="game.js" defer></script>

@@ -32,6 +32,7 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
+sandbox.harpoon={draw(){},fire(){}};
 sandbox.diver={draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
 for(const file of ["storage.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
@@ -40,6 +41,10 @@ assert.equal(vm.runInContext("ready",sandbox),true);
 vm.runInContext("frame(16)", sandbox);
 vm.runInContext("state.x=810; state.y=543; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected[0], "scroll");
+vm.runInContext("state.x=535; state.y=363; interact(); interact()", sandbox);
+const savedDive = JSON.parse(storage.get("scuba-dive-pwa-v1"));
+assert.equal(savedDive.equipped, "harpoon");
+assert.equal(savedDive.collected.filter(id=>id==="harpoon").length, 1);
 vm.runInContext("moveTo('wreck', 66); moveTo('deep', 66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "wreck");
 vm.runInContext("state.x=650; state.y=485; interact() ", sandbox);
