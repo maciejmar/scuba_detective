@@ -5,31 +5,22 @@ GitHub Actions testuje grę na pull requestach i po zmianach w `master`. Po wł�
 ## Przygotowanie serwera
 
 1. Użyj dedykowanego konta SSH bez uprawnień administratora. Dodaj do jego `authorized_keys` publiczny klucz przeznaczony dla Actions. Nadaj temu kontu prawo zapisu wyłącznie do katalogu wdrożenia, np. `/var/www/scuba-detective`. Nginx musi mieć prawo do odczytu plików i przejścia przez katalogi.
-2. Ustaw katalog dokumentów subdomeny na `/var/www/scuba-detective/current`. Gdy zarządzasz bezpośrednio Nginx, użyj [szablonu hosta](nginx.conf) i zweryfikuj konfigurację poleceniem `sudo nginx -t` przed przeładowaniem. Jeżeli wybierzesz inny katalog, zmień zarówno konfigurację Nginx, jak i zmienną `DEPLOY_ROOT`.
+2. Ustaw katalog dokumentów subdomeny na `/var/www/scuba-detective/current`. Gdy zarządzasz bezpośrednio Nginx, użyj skryptu konfiguracji HTTPS opisanego niżej. Jeżeli wybierzesz inny katalog, zmień zarówno konfigurację Nginx, jak i zmienną `DEPLOY_ROOT`.
 3. Skonfiguruj HTTPS zgodnie z poniższą instrukcją. Jeśli katalog `current` jeszcze nie istnieje, strona może odpowiadać 404 do pierwszego wdrożenia.
 
 ## Certbot i automatyczne odnawianie
 
-Jeśli subdomeną zarządza panel hostingu, włącz w panelu Let's Encrypt dla `scuba-detective.webaby.io` razem z automatycznym odnawianiem. Jeżeli HTTPS obsługuje bezpośrednio Nginx na tym serwerze, wykonaj poniższe polecenia przez SSH na porcie 2222, na koncie z `sudo`. Host HTTP z tym `server_name` musi być aktywny i dostępny publicznie na porcie 80 dla walidacji HTTP-01.
+Konfiguracja używa wspólnych portów 80 i 443, tak jak host `ai-cost.webaby.io`. Port 80 obsługuje wyzwania ACME z `/var/www/html` i przekierowanie na HTTPS. Na porcie 443 Nginx serwuje pliki PWA bez dodatkowego procesu lub portu aplikacji.
+
+Na serwerze z Nginx i Certbotem z APT skopiuj katalog `deploy/` i uruchom skrypt przez SSH na porcie 2222:
 
 ```bash
-sudo nginx -t
-sudo certbot certificates
-sudo certbot --nginx --redirect -d scuba-detective.webaby.io
-sudo nginx -t
+sudo bash deploy/enable-https.sh
 ```
 
-Jeśli Certbot nie jest jeszcze zainstalowany, użyj [instrukcji dla Nginx na Ubuntu](https://certbot.eff.org/instructions?ws=nginx&os=ubuntufocal). Jeśli certyfikat już istnieje i obejmuje subdomenę, wybierz jego ponowną instalację w Nginx.
+Skrypt włącza [host HTTP do walidacji](nginx-acme.conf), wystawia certyfikat w trybie `webroot` i aktywuje [host HTTPS](nginx.conf). Weryfikuje składnię Nginx, włącza `certbot.timer` i uruchamia próbne odnowienie tej subdomeny. [Hook odnowienia](reload-nginx-on-renewal.sh) przeładowuje Nginx po odnowieniu certyfikatu gry. Port 80 musi pozostać dostępny publicznie dla walidacji HTTP-01.
 
-Sprawdź, który timer dostarcza Twoja instalacja, i czy ma zaplanowane następne uruchomienie. Jeśli pakiet instalowany przez APT ma nieaktywny `certbot.timer`, włącz go poleceniem `sudo systemctl enable --now certbot.timer`. Instalacje Snap mogą używać `snap.certbot.renew.timer`. W przypadku instalacji używającej crona sprawdź dostarczone zadanie odnawiania.
-
-```bash
-systemctl list-timers --all | grep certbot
-sudo certbot renew --cert-name scuba-detective.webaby.io --dry-run
-curl -I https://scuba-detective.webaby.io/
-```
-
-Jeśli `certbot certificates` wyświetla inną nazwę certyfikatu, np. z przyrostkiem `-0001`, użyj jej w `--cert-name`. Sprawdzenie HTTPS ma przejść bez opcji `--insecure`. Certbot odnawia certyfikat na serwerze niezależnie od wdrożeń GitHub Actions.
+Gdy host jest gotowy, odpowiedź `curl -I https://scuba-detective.webaby.io/` ma przejść walidację TLS bez dodatkowych flag. Strona może zwrócić 404 do pierwszego wdrożenia plików gry.
 
 ## Ustawienia GitHuba
 
