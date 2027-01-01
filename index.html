@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071b2b">
+  <meta name="description" content="Podwodna gra przygodowa Scuba Dive">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>Scuba Dive</title>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div><strong>SCUBA DIVE</strong><span id="room-name">Rafa</span></div>
+      <div class="meters"><span>TLEN <b id="oxygen">100%</b></span><span>SKARBY <b id="treasures">0</b></span></div>
+      <button id="inventory-toggle" type="button" aria-label="Otwórz ekwipunek">Ekwipunek <b id="item-count">0</b></button>
+    </header>
+    <div class="stage">
+      <canvas id="game" width="1152" height="768" aria-label="Gra Scuba Dive"></canvas>
+      <div id="message" class="message" role="status" aria-live="polite"></div>
+      <div class="touch-controls" aria-label="Sterowanie dotykowe">
+        <div class="dpad">
+          <button data-dir="up" class="up" aria-label="Płyń w górę">▲</button>
+          <button data-dir="left" class="left" aria-label="Płyń w lewo">◀</button>
+          <button data-dir="down" class="down" aria-label="Płyń w dół">▼</button>
+          <button data-dir="right" class="right" aria-label="Płyń w prawo">▶</button>
+        </div>
+        <button id="touch-action" class="action" type="button">UŻYJ</button>
+      </div>
+    </div>
+    <aside id="inventory" class="inventory" hidden>
+      <div class="panel-title"><h2>Ekwipunek</h2><button id="inventory-close" type="button" aria-label="Zamknij ekwipunek">×</button></div>
+      <div id="inventory-items" class="inventory-items"></div>
+      <p>Przedmioty są zapisywane automatycznie na tym urządzeniu.</p>
+    </aside>
+    <footer>WASD / strzałki: pływanie · E / spacja: interakcja · I: ekwipunek · dotyk: przyciski na ekranie</footer>
+  </main>
+  <script src="game.js" defer></script>
+</body>
+</html>
