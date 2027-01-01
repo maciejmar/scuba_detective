@@ -4,6 +4,7 @@ const shark = (() => {
   let hurt=0, beat=0, tilt=0;
   const impacts=[];
   function splash(px,py,kind){
+    sfx.play(kind);
     const power=kind==="kick"?1.25:kind==="shot"?1.1:1;
     const drops=[];
     for(let i=0;i<24;i++){

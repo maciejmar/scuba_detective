@@ -3,7 +3,7 @@ const harpoon = (() => {
   let shot, requested=false, cooldown=0, flash=0, clock=0;
   const particles=[];
   function fire() {
-    if (state.hp && !diver.fighting && !cooldown && state.equipped==="harpoon" && $("inventory").hidden) requested=true;
+    if (state.hp && !shove && !diver.fighting && !cooldown && state.equipped==="harpoon" && $("inventory").hidden) requested=true;
   }
   function burst(x,y,n) {
     for(let i=0;i<n;i++){
@@ -23,6 +23,7 @@ const harpoon = (() => {
       const origin=transform.transformPoint({x:78,y:4});
       const angle=Math.atan2(transform.b,transform.a);
       requested=false;
+      sfx.play("launch");
       shot={x:origin.x,y:origin.y,angle,travel:0};
       cooldown=.78;
       burst(origin.x,origin.y,7);

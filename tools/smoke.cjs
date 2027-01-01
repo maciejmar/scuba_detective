@@ -35,7 +35,7 @@ vm.createContext(sandbox);
 sandbox.harpoon={draw(){},fire(){},reset(){}};
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
-for(const file of ["storage.js","marine.js","shark.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
+for(const file of ["storage.js","sfx.js","marine.js","shark.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{
 assert.equal(vm.runInContext("ready",sandbox),true);
 vm.runInContext("frame(16)", sandbox);

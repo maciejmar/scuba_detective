@@ -20,6 +20,7 @@ const objects = [
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
   { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
   { id: "key", room: "cabin", x: 785, y: 455, label: "Klucz do głębi", image: "key", size: 85 },
+  { id: "hammer", room: "deep", x: 572, y: 655, label: "Młotek", image: "hammer", size: 67 },
   { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 90 },
 ];
 
@@ -27,14 +28,14 @@ const images = {harpoon:new Image()};
 images.shark=new Image();
 images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "stone-trench", "gill-captain", "scroll", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "stone-trench", "gill-captain", "boulder", "hammer", "scroll", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;
 }
 
 function initialState() {
-  return { hp:3, marineHP:{}, sharkHP:6, spears:[], room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
+  return { hp:3, rockMoved:false, marineHP:{}, sharkHP:6, spears:[], room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
 }
 
 function load(saved) {
@@ -43,6 +44,7 @@ function load(saved) {
     if (!saved || !Object.hasOwn(rooms,saved.room) || !Array.isArray(saved.collected)) return initialState();
     return {
       room: saved.room,
+      rockMoved:saved.rockMoved===true || saved.collected.includes("hammer"),
       marineHP:Object.fromEntries([["reef",3],["deep",4]].filter(([room,max])=>
         Number.isInteger(saved.marineHP?.[room]) && saved.marineHP[room]>=0 && saved.marineHP[room]<=max
       ).map(([room])=>[room,saved.marineHP[room]])),
@@ -84,11 +86,14 @@ function showMessage(text, seconds = 2.6) {
 
 function itemNear() {
   return objects.find((object) => object.room === state.room && !state.collected.includes(object.id)
+    && (object.id!=="hammer" || state.rockMoved)
     && Math.hypot(object.x - state.x, object.y - state.y) < 105);
 }
 
 function damageDiver(message){
   if(!state.hp) return;
+  sfx.play("hurt");
+  shove=null;
   state.hp--;
   updateUI();
   save();
@@ -103,11 +108,46 @@ function atBase() {
   return state.room==="reef" && Math.hypot(state.x-103,state.y-510)<120;
 }
 
+const rock={x:572,y:656,width:146,travel:149};
+const shoveTime=1.85;
+let shove=null;
+const rockNear=()=>state.room==="deep" && !state.rockMoved &&
+  state.x<rock.x-53 && Math.hypot(state.x-(rock.x-126),state.y-rock.y)<86;
+function easePush(t){
+  const u=Math.max(0,Math.min(1,t));
+  return u*u*(3-2*u);
+}
+function rockOffset(){
+  return state.rockMoved ? rock.travel : shove ? rock.travel*easePush((shove.age-.43)/1.16) : 0;
+}
+function pushPose(){
+  return shove ? easePush(shove.age/.42)*(1-easePush((shove.age-1.6)/.25)) : 0;
+}
+function startShove(){
+  if(diver.fighting) return;
+  facing=1;
+  diver.reset(facing);
+  vx=vy=0;
+  shove={age:0,x:state.x,y:state.y};
+}
+function advanceShove(dt){
+  shove.age+=dt;
+  const approach=easePush(shove.age/.43);
+  state.x=shove.x+(rock.x-146-shove.x)*approach+rockOffset();
+  state.y=shove.y+(rock.y+7-shove.y)*approach;
+  if(shove.age>=shoveTime){
+    shove=null;
+    state.rockMoved=true;
+    save();
+    showMessage("Pod skałą był młotek.");
+  }
+}
 const captainNear=()=>state.room==="deep" && Math.hypot(state.x-390,state.y-620)<130;
 function interact() {
-  if(!ready || !state.hp || !$("inventory").hidden) return;
-  if(captainNear()) {
-    showMessage("Kapitan: Skrzynia już pusta. Kompas leży dalej, pod skalnym łukiem.",5);
+  if(!ready || !state.hp || shove || !$("inventory").hidden) return;
+  if(rockNear()) { startShove(); return; }
+  if(captainNear() && !itemNear()) {
+    showMessage("Kapitan: Skrzynia już pusta. Spróbuj przesunąć skałę po mojej prawej.",5);
     return;
   }
   if(hatchNear()) { moveTo("cabin",150); return; }
@@ -140,6 +180,7 @@ function moveTo(room, x) {
     return;
   }
   cancelKick();
+  shove=null;
   diver.reset(facing);
   if(room==="cabin" || state.room==="cabin") { vx=vy=0; state.y=485; }
   state.room = room;
@@ -159,17 +200,30 @@ function update(dt, time) {
   swimming = dx !== 0 || dy !== 0;
   const speed = 235/Math.max(1,Math.hypot(dx,dy));
   const ease = 1-Math.exp(-dt*8);
-  if(dx) facing=dx;
-  const drive=diver.drive(dt,facing);
-  vx += (dx*speed*drive-vx)*ease;
-  vy += (dy*speed-vy)*ease;
-  state.x += vx*dt;
-  state.y += vy*dt;
+  if(shove) advanceShove(dt);
+  else {
+    if(dx) facing=dx;
+    const drive=diver.drive(dt,facing);
+    vx += (dx*speed*drive-vx)*ease;
+    vy += (dy*speed-vy)*ease;
+    state.x += vx*dt;
+    state.y += vy*dt;
+    if(state.room==="deep"){
+      const center=rock.x+rockOffset();
+      const depth=Math.hypot((state.x-center)/117,(state.y-(rock.y-13))/59);
+      if(depth<1){
+        const dx=state.x-center, dy=state.y-(rock.y-13);
+        state.x=center+(depth?dx/depth:-117);
+        state.y=rock.y-13+(depth?dy/depth:0);
+      }
+    }
+  }
   state.y = Math.max(125, Math.min(H - 95, state.y));
   state.oxygen = Math.max(0, state.oxygen - dt * (swimming ? 0.95 : 0.42));
   if (state.oxygen === 0) {
     diver.reset(facing);
     shark.reset();
+    shove=null;
     state.room = "reef";
     marine.reset();
     state.x = 130;
@@ -235,7 +289,7 @@ function draw(time,dt) {
     if(captain.naturalWidth){
       const height=242*captain.naturalHeight/captain.naturalWidth;
       drawImage("gill-captain",268,716-height,242,height);
-      if(captainNear()) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
+      if(captainNear() && !shove && !rockNear()) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
     }
   }
   if(state.room==="wreck") drawLabel(hatchNear()?"E · Wejdź do kajuty":"Kajuta kapitana",cabinHatch.x,cabinHatch.y-94);
@@ -248,7 +302,7 @@ function draw(time,dt) {
   }
   if(state.room==="reef") drawStation(time);
   for (const object of objects) {
-    if (object.room !== state.room || state.collected.includes(object.id)) continue;
+    if (object.room !== state.room || state.collected.includes(object.id) || (object.id==="hammer" && !state.rockMoved)) continue;
     const image = images[object.image];
     const ratio = image?.naturalWidth && image?.naturalHeight ? image.naturalWidth / image.naturalHeight : 1;
     const height = object.size / ratio;
@@ -258,17 +312,37 @@ function draw(time,dt) {
     ctx.shadowBlur = 0;
     if (Math.hypot(object.x - state.x, object.y - state.y) < 105) drawLabel(`E · ${object.label}`, object.x, object.y - 56, true);
   }
+  if(state.room==="deep") drawBoulder(time);
   shark.draw();
   harpoon.draw(dt);
-  diver.draw(dt,vx,vy);
+  diver.draw(dt,vx,vy,state.equipped==="harpoon",pushPose());
   shark.drawImpacts();
   if(state.equipped==="compass"){
-    const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id));
+    const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id)&&(o.id!=="hammer"||state.rockMoved));
     if(target) drawLabel("◆ "+target.label,target.x,target.y+77);
   }
   if (atBase()) drawLabel("E · Uzupełnij tlen", 130, 414);
   if (rooms[state.room].left) drawLabel("◀ " + rooms[rooms[state.room].left].name, 105, 105);
   if (rooms[state.room].right) drawLabel(rooms[rooms[state.room].right].name + " ▶", W - 108, 105);
+}
+
+function drawBoulder(time){
+  const x=rock.x+rockOffset();
+  const sprite=images.boulder;
+  const height=sprite.naturalWidth ? rock.width*sprite.naturalHeight/sprite.naturalWidth : 105;
+  drawImage("boulder",x-rock.width/2,rock.y-height+28,rock.width,height);
+  if(shove && shove.age>.43 && shove.age<1.6){
+    ctx.save();
+    ctx.fillStyle="#a5a58e";
+    for(let i=0;i<11;i++){
+      const drift=(shove.age*2+i/11)%1;
+      ctx.globalAlpha=.35*(1-drift);
+      ctx.beginPath();
+      ctx.arc(x-52-drift*78+i*6,rock.y+21-drift*24+5*Math.sin(time*.003+i),2+drift*4,0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  } else if(rockNear()) drawLabel("E · Przepchnij skałę",x,rock.y-height);
 }
 
 function updateUI() {
@@ -305,6 +379,7 @@ function updateUI() {
     list.append(card);
   }
   $("detail").textContent=({
+    hammer:"Młotek znaleziony pod skałą w głębi.",
     harpoon:"Płyń w kierunku celu. Strzelaj klawiszem F, spacją lub przyciskiem Strzał. Na rafie czeka tarcza.",
     scroll:"Dziennik • W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz.",
     compass:"Kompas wskazuje na ekranie pierwsze nieodnalezione znalezisko.",
@@ -335,7 +410,7 @@ function frame(time) {
 const keyMap = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down",
   ArrowLeft: "left", KeyA: "left", ArrowRight: "right", KeyD: "right" };
 function attack(kind){
-  if(ready && state.hp && $("inventory").hidden) diver.attack(kind);
+  if(ready && state.hp && !shove && $("inventory").hidden) diver.attack(kind);
 }
 for(const button of document.querySelectorAll("[data-attack]")){
   if(button.dataset.attack!=="kick") button.addEventListener("click",()=>attack(button.dataset.attack));

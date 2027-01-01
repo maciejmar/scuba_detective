@@ -193,6 +193,7 @@ const diver = (() => {
     ctx.restore();
   }
 
+  let pushing=0;
   function leg(far) {
     ctx.save();
     surface=hips;
@@ -213,7 +214,7 @@ const diver = (() => {
       hipAngle=far ? -.63-.55*load+.52*push+1.79*flight :
         .04-.53*load+.88*wind*(1-2*sweepLeg)-1.12*extension;
     }
-    joint(-5,(far ? 0 : hips)+spread*6,swimHip*(1-guard)+guard*hipAngle);
+    joint(-5,(far ? 0 : hips)+spread*6,swimHip*(1-guard)+guard*hipAngle+pushing*(far ? .28 : -.35));
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
     paint("M6 -7 C-5 -14 -18 -9 -27 -6 L-39 -4 Q-45 0 -39 5 C-25 5 -19 10 -5 9 Q9 10 6 -7Z",neoprene(-10,8),1);
@@ -227,7 +228,7 @@ const diver = (() => {
       bent=far ? .74+.8*load-.5*push-2.02*flight :
         .54+.71*load-0.12*wind-.66*extension;
     }
-    joint(-37,0,knee*(1-guard)+guard*bent);
+    joint(-37,0,knee*(1-guard)+guard*bent+pushing*(far ? .25 : .72));
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
     paint("M5 0 Q1 3 -5 1 L-8 5 Q1 9 5 5Z",rubber,1);
@@ -351,7 +352,9 @@ const diver = (() => {
     let boxing=punch ? elbow+wind*.34+(straight-elbow)*extension :
       elbow+(far ? -.48 : 1.16)*flight+.24*crouch;
     if(spin) boxing+=((far ? 2.45 : 1.97)-boxing)*spin;
-    const a=swimAngle*(1-guard)+(boxing+1.43-lean)*guard;
+    const swimArm=swimAngle*(1-guard)+(boxing+1.43-lean)*guard;
+    const brace=(far ? .13 : .34)+.10*Math.sin(phase*1.4);
+    const a=swimArm+(brace-swimArm)*pushing;
     const shoulder=punch ? extension*9-wind*4 : -extension*3;
     joint(37,2*shoulders+spread*9+guard*((far?4:-3)+shoulder),a);
     const suit=far?"#be770f":yellow(-8,7);
@@ -364,7 +367,8 @@ const diver = (() => {
     const boxingBend=punch ? folded*(1-extension)-.13*extension :
       folded+(far ? .21 : 1.36)*flight;
     const elbowBend=boxingBend*(1-spin)+(far ? 1.02 : 1.89)*spin;
-    joint(24,0,(bend*(1-tuck)-1.4*tuck*shoulders)*(1-guard)+elbowBend*guard);
+    const elbowAngle=(bend*(1-tuck)-1.4*tuck*shoulders)*(1-guard)+elbowBend*guard;
+    joint(24,0,elbowAngle*(1-pushing)+(.64-a)*pushing);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
     paint("M2 -4 Q7 -5 16 -3 L14 1 L4 2Z",suit,0);
     if(!far) paint("M14 -5 L19 -5 L19 4 L14 4Z",teal,1.2);
@@ -382,9 +386,10 @@ const diver = (() => {
     ctx.restore();
   }
 
-  function draw(dt, vx, vy, armed=state.equipped==="harpoon") {
+  function draw(dt, vx, vy, armed=state.equipped==="harpoon", push=0) {
+    pushing=push;
     animateStrike(dt);
-    if(strike) armed=false;
+    if(strike || pushing) armed=false;
     drawWake(dt);
     drawFinTrail(dt);
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
@@ -412,7 +417,7 @@ const diver = (() => {
     } else if(kick){
       ctx.translate(23*flight+8*extension-7*crouch,26*guard+14*crouch-45*flight+10*landing);
     } else ctx.translate((cross?25:22)*extension-6*wind,guard*26-6*extension);
-    ctx.rotate(trim*(1-guard)+guard*(-1.43+lean));
+    ctx.rotate(trim*(1-guard)*(1-pushing)+guard*(-1.43+lean)-pushing*.65);
     ctx.translate(-14*tuck,-13*tuck*roll);
     ctx.lineJoin = "round";
     ctx.lineCap="round";
