@@ -94,7 +94,7 @@ const harpoon = (() => {
       ctx.fillRect(-115,-1.5,105,3);
       if(images.harpoon.naturalWidth) ctx.drawImage(images.harpoon,9,0,71,6,-70,-4,71,6);
       ctx.restore();
-      if(dt && shark.hit(s.x,s.y,"shot",s.angle)){
+      if(dt && (shark.hit(s.x,s.y,"shot",s.angle) || marine.hit(s.x,s.y,"shot"))){
         burst(s.x,s.y,15);
         shot=null;
       } else if(state.room==="reef" && Math.hypot(s.x-tx,s.y-ty)<29){

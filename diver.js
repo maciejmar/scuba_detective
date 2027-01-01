@@ -128,7 +128,7 @@ const diver = (() => {
   function contact(x,y,kind){
     if(!strike || strike.hit || extension<(kind==="kick" ? .62 : .78) || !$("inventory").hidden) return;
     const point=ctx.getTransform().transformPoint({x,y});
-    strike.hit=shark.hit(point.x,point.y,kind);
+    strike.hit=shark.hit(point.x,point.y,kind) || marine.hit(point.x,point.y,kind);
   }
   function paint(d, fill, width = 1.5, stroke = ink) {
     if (!paths.has(d)) paths.set(d, new Path2D(d));
@@ -166,6 +166,33 @@ const diver = (() => {
   const dark = "#071925", teal = "#55f4ed";
   const neoprene = (a,b) => shade(a,b,["#507187","#183649","#081b2a","#284357"]);
   const yellow = (a,b) => shade(a,b,["#fff6a0","#ffdc25","#ffb409","#b84e08"]);
+  const finEddies=[];
+  let finTrailClock=0, emitFinTrail=false;
+  function drawFinTrail(dt){
+    ctx.save();
+    for(let i=finEddies.length-1;i>=0;i--){
+      const eddy=finEddies[i];
+      eddy.age+=dt;
+      if(eddy.age>.63){finEddies.splice(i,1);continue;}
+      const u=eddy.age/.63;
+      const x=eddy.x+eddy.dx*u*24, y=eddy.y+eddy.dy*u*24-u*6;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(eddy.angle);
+      ctx.strokeStyle="#b5ecf1";
+      ctx.globalAlpha=.22*(1-u)**1.4;
+      ctx.lineWidth=1.5;
+      for(const offset of [-4,4]){
+        ctx.beginPath();
+        ctx.moveTo(-15-u*18,offset*(1+u));
+        ctx.bezierCurveTo(-8,-9+offset,4,10+offset,15+u*5,offset);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function leg(far) {
     ctx.save();
     surface=hips;
@@ -207,6 +234,11 @@ const diver = (() => {
     paint("M4 -4 Q-2 -8 -12 -4 L-17 1 L-9 5 L5 3Z",neoprene(-5,4),1);
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
     joint(-10,0,(.18*Math.sin(p-2.95)*stroke-.32*tuck*hips)*(1-guard));
+    if(emitFinTrail){
+      const matrix=ctx.getTransform(), tip=matrix.transformPoint({x:-36,y:0});
+      finEddies.push({x:tip.x,y:tip.y,dx:-matrix.a,dy:-matrix.b,
+        angle:Math.atan2(matrix.b,matrix.a),age:0});
+    }
     if(kick) {
       if(strike.kind==="spin" && extension>.03 && !$("inventory").hidden){
         const {x,y}=ctx.getTransform().transformPoint({x:-36,y:0});
@@ -347,7 +379,11 @@ const diver = (() => {
     animateStrike(dt);
     if(strike) armed=false;
     drawWake(dt);
+    drawFinTrail(dt);
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
+    finTrailClock+=dt;
+    emitFinTrail=dt>0 && speed>.22 && !strike && finTrailClock>.058;
+    if(emitFinTrail) finTrailClock=0;
     effort += (speed-effort)*(1-Math.exp(-6*dt));
     phase += dt*(1.6+stroke*(.6+effort*5.5));
     pitch += (Math.atan2(vy,Math.abs(vx)+70)*.91-pitch)*(1-Math.exp(-7*dt));
@@ -425,6 +461,8 @@ const diver = (() => {
     jump(0);
     spin=sweepLeg=0;
     wake.length=0;
+    finEddies.length=0;
+    finTrailClock=0;
     queued=null;
     bubbles=[];
     harpoon.reset();

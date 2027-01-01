@@ -92,15 +92,8 @@ const shark = (() => {
       if(elapsed>.25){
         change("retreat");
         if(Math.hypot(state.x-x-dir*99,state.y-y-8)<69){
-          state.hp--;
           hurt=.42;
-          updateUI();
-          save();
-          if(!state.hp) {
-            held.clear();
-            harpoon.reset();
-            $("message").classList.remove("visible");
-          } else showMessage("Ugryzienie! Pozostało "+state.hp+" / 3",1);
+          damageDiver("Ugryzienie!");
         }
       }
     } else {
@@ -217,7 +210,7 @@ const shark = (() => {
     if(sting>0 && state.sharkHP) drawLabel("Rekin "+state.sharkHP+" / 6",x,y-81);
     else if(phase==="warn" && state.sharkHP) drawLabel("!  Atak",x,y-101,true);
   }
-  return {reset,hit,update,draw,drawImpacts,get recoil(){
+  return {reset,hit,update,draw,drawImpacts,splash,get recoil(){
     return dir*16*Math.sin(Math.PI*hurt/.42);
   }};
 })();
