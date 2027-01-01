@@ -33,7 +33,7 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 sandbox.harpoon={draw(){},fire(){}};
-sandbox.diver={draw(){},grab(){},reset(){}};
+sandbox.diver={drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
 for(const file of ["storage.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{

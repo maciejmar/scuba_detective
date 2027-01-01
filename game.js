@@ -112,7 +112,7 @@ function moveTo(room, x) {
     showMessage("Przejście do głębi wymaga klucza z kajuty kapitana.", 3.5);
     return;
   }
-  diver.reset();
+  diver.reset(facing);
   if(room==="cabin" || state.room==="cabin") { vx=vy=0; state.y=485; }
   state.room = room;
   state.x = x;
@@ -129,15 +129,16 @@ function update(dt, time) {
   swimming = dx !== 0 || dy !== 0;
   const speed = 235/Math.max(1,Math.hypot(dx,dy));
   const ease = 1-Math.exp(-dt*8);
-  vx += (dx*speed-vx)*ease;
+  if(dx) facing=dx;
+  const drive=diver.drive(dt,facing);
+  vx += (dx*speed*drive-vx)*ease;
   vy += (dy*speed-vy)*ease;
   state.x += vx*dt;
   state.y += vy*dt;
-  if(Math.abs(vx)>18) facing=Math.sign(vx);
   state.y = Math.max(125, Math.min(H - 95, state.y));
   state.oxygen = Math.max(0, state.oxygen - dt * (swimming ? 0.95 : 0.42));
   if (state.oxygen === 0) {
-    diver.reset();
+    diver.reset(facing);
     state.room = "reef";
     state.x = 130;
     state.y = 510;
@@ -214,7 +215,7 @@ function draw(time,dt) {
     if (Math.hypot(object.x - state.x, object.y - state.y) < 105) drawLabel(`E · ${object.label}`, object.x, object.y - 56, true);
   }
   harpoon.draw(dt);
-  diver.draw(dt,vx,vy,facing);
+  diver.draw(dt,vx,vy);
   if(state.equipped==="compass"){
     const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id));
     if(target) drawLabel("◆ "+target.label,target.x,target.y+77);

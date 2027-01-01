@@ -4,7 +4,22 @@ const diver = (() => {
   const paths = new Map();
   const ink = "#071d30", rubber = "#12344a", gold = "#ffc414";
   let phase = 0, pitch = 0, effort = 0, reach = 0, breath = 0;
-  let yaw = 1;
+  // A turn is reversible if the player changes their mind mid-stroke.
+  const turnSeconds=.82;
+  let roll=1;
+  let facingSide=1, progress=0, tuck=0, side=1, glide=0;
+  function smooth(a,b,t) {
+    const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return u*u*(3-2*u);
+  }
+  function advanceTurn(dt,direction) {
+    progress=Math.max(0,progress+(direction===facingSide?-dt:dt)/turnSeconds);
+    if(progress>=1) { facingSide=direction; progress=0; }
+    tuck=smooth(.03,.44,progress)*(1-smooth(.5,.8,progress));
+    glide=smooth(.56,.82,progress)*(1-smooth(.84,1,progress));
+    roll=Math.cos(Math.PI*smooth(.52,.9,progress));
+    side=Math.abs(roll);
+  }
   let bubbles = [];
   function paint(d, fill, width = 1.5, stroke = ink) {
     if (!paths.has(d)) paths.set(d, new Path2D(d));
@@ -28,21 +43,24 @@ const diver = (() => {
     ctx.save();
     const p = phase + (far ? Math.PI : 0);
     const swing = .12 + .25*effort;
-    joint(-5,far ? 0 : 1,-.12+swing*Math.sin(p));
+    const spread=(far?-1:1)*(1-side)*Math.sign(roll);
+    const stroke=(1-tuck)*(1-glide);
+    joint(-5,(far ? 0 : 1)+spread*6,(-.12+swing*Math.sin(p))*stroke*side-
+      (far?1.52:1.82)*tuck*side+spread*.21);
     const suit = far ? "#b97716" : yellow(-10,9);
     // Taper from the hip to the patella, overlapping the shin at the joint.
     paint("M6 -7 C-5 -14 -18 -9 -27 -6 L-39 -4 Q-45 0 -39 5 C-25 5 -19 10 -5 9 Q9 10 6 -7Z",neoprene(-10,8),1);
     paint("M0 -8 C-13 -12 -20 -6 -32 -5 L-29 1 Q-14 -4 -8 3 L0 5Z",suit,0);
     paint("M-12 -6 Q-21 -6 -27 -3",null,.9,far?rubber:"#fff5a8");
-    joint(-37,0,.32+.29*Math.sin(p-1.42));
+    joint(-37,0,(.32+.29*Math.sin(p-1.42))*stroke+2.25*tuck*side);
     paint("M4 -4 Q-4 -9 -17 -5 L-34 -3 L-34 3 Q-24 2 -12 5 L1 5 Q6 4 4 -4Z",neoprene(-6,5),1);
     paint("M-5 -5 Q-11 -7 -25 -3 L-25 0 Q-16 -1 -9 2Z",suit,0);
     paint("M5 0 Q1 3 -5 1 L-8 5 Q1 9 5 5Z",rubber,1);
     paint("M-1 4 L-5 4 M-19 -3 L-20 1",null,.85,"#9cc6c6");
-    joint(-31,0,-.18+.20*Math.sin(p-2.45));
+    joint(-31,0,(-.18+.20*Math.sin(p-2.45))*stroke+.42*tuck*side);
     paint("M4 -4 Q-2 -8 -12 -4 L-17 1 L-9 5 L5 3Z",neoprene(-5,4),1);
     paint("M0 -5 L-3 3",null,2,far?"#568396":teal);
-    joint(-10,0,.18*Math.sin(p-2.95));
+    joint(-10,0,.18*Math.sin(p-2.95)*stroke-.32*tuck*side);
     paint("M2 -4 C-11 -6 -22 -12 -39 -9 L-35 -3 L-41 4 Q-19 2 -1 5Z",neoprene(-10,5),1);
     paint("M-4 -3 Q-20 -9 -36 -8 L-33 -5 Q-19 -6 -4 -1Z M-5 2 L-35 1 L-37 3 L-6 4Z",far?"#269ca3":gold,0);
     paint("M-9 0 L-29 -2",null,.85,"#6997a8");
@@ -61,6 +79,8 @@ const diver = (() => {
     paint("M15 -8 L42 -13 Q52 -6 43 7 Q36 17 14 9 Q21 0 15 -8Z",yellow(-11,14),1);
     paint("M16 -12 Q27 -19 42 -15 L46 -9 Q32 -4 30 12 L21 10 L24 0 L17 2Z",neoprene(-14,9),1);
     paint("M18 -6 L26 -8 M18 -3 L24 -5",null,1,"#80a2af");
+    ctx.save();
+    ctx.translate(0,19*(1-side));
     // Brushed cylinder, mounting bands and valve.
     paint("M-2 -14 Q-6 -22 2 -26 L34 -26 Q41 -26 42 -20 Q42 -14 36 -13 L3 -13Z",shade(-26,-13,["#7399af","#f5ffff","#93b6c4","#456275","#132f42"]),1.2);
     paint("M1 -25 L1 -14 M32 -25 L32 -14",null,3,rubber);
@@ -69,97 +89,116 @@ const diver = (() => {
     paint("M15 -21 L22 -21 L22 -17 L15 -17Z",gold,.5);
     paint("M41 -22 L46 -22 L46 -18 L41 -18Z","#76939e",1);
     paint("M44 -23 L44 -26",null,3,"#ff7538");
+    ctx.restore();
   }
 
   function head() {
     ctx.save();
-    joint(44,-5,-pitch*.27+.035*Math.sin(phase*.5));
-    paint("M-3 -5 L10 -9 L16 4 L1 10Z",rubber,1);
-    paint("M6 2 C1 -7 5 -18 15 -19 C24 -21 31 -14 31 -6 L28 4 Q28 11 22 11 Q10 10 6 2Z",neoprene(-19,10),1.2);
-    paint("M7 -12 Q13 -22 24 -16 Q14 -17 11 -10 L9 -4 L6 -5Z",gold,0);
-    paint("M9 -14 Q15 -20 22 -17",null,1,"#fffbc1");
-    paint("M19 -12 Q30 -15 30 -5 L32 1 L29 2 Q28 11 22 9 L17 4Z",shade(-9,9,["#ffda9d","#ef9650","#993924"]),.9);
-    paint("M5 -6 L20 -10 L20 -6 L6 -3Z","#83a9b5",.85);
-    paint("M10 -5 A3.5 3.5 0 1 0 17 -5 A3.5 3.5 0 1 0 10 -5",dark,.8);
-    paint("M12 -5 L15 -5",null,1.5,gold);
-    paint("M17 -10 Q18 -14 29 -13 Q35 -13 34 -8 L33 -3 Q32 0 28 -2 Q20 3 18 -3Z",dark,1);
-    paint("M20 -10 Q25 -13 32 -11 L31 -4 L28 -5 Q22 0 21 -4Z",shade(-12,-2,["#defeff","#38e3ed","#00718e","#064259"]),.75,"#79f8ff");
-    paint("M25 -10 L22 -6 M29 -10 L27 -7",null,1.2,"#efffff");
-    paint("M30 4 C21 18 -5 18 -1 -14",null,3.3,dark);
-    paint("M30 4 C21 18 -5 18 -1 -14",null,.8,"#668896");
-    paint("M24 4 A4 4 0 1 0 32 4 A4 4 0 1 0 24 4",rubber,1);
-    paint("M26 4 L30 4",null,2,teal);
+    joint(44,-4*side,((.04*Math.sin(phase*.5)-pitch*.26)*(1-tuck)+.47*tuck)*side);
+    // Hood and jaw share a continuous contour down into the neck seal.
+    paint("M-5 -6 Q4 -6 7 -12 C10 -18 19 -20 25 -16 Q29 -14 29 -8 L28 1 L27 8 L25 11 L17 11 L9 6 L-2 8Z",neoprene(-18,10),1.25);
+    paint("M4 -7 Q8 -18 19 -17 Q11 -15 10 -7 L8 0 L3 2Z",gold,0);
+    paint("M8 -12 Q13 -18 21 -16",null,.9,"#fff6b8");
+    paint("M1 3 L8 1 L13 5 L7 4Z","#436176",0);
+    const profile=smooth(.12,.75,side);
+    ctx.globalAlpha=profile;
+    if (profile>0) {
+      // Exposed temple, cheekbone and a square chin below the regulator.
+      paint("M17 -13 L25 -14 L28 -11 L28 -6 L31 -1 L28 0 L27 7 L25 10 L20 10 L13 4 L14 -3Z",
+        shade(-14,10,["#bd6a39","#ffce8c","#ed995d","#aa4b31"]),.7);
+      paint("M14 -2 L23 0 L19 2 L21 6 L15 4Z","#bb5936",0);
+      paint("M14 1 L20 6 L25 7 L27 5 L26 9 L24 10 L20 10 L14 5Z","#583d39",0);
+      paint("M4 -8 L19 -10 L18 -6 L4 -5Z",dark,.7);
+      paint("M5 -7 L14 -8",null,1,"#8faeb8");
+      paint("M12 -9 L16 -10 L16 -5 L12 -5Z",gold,.8);
+      // Low-volume mask with a sloping brow, nose pocket and recessed lens.
+      paint("M16 -10 Q18 -12 23 -11 L30 -10 L30 -5 L32 -1 L27 0 L25 -2 L20 -2 L16 -5Z",dark,.9);
+      paint("M18 -9 Q22 -10 28 -8 L27 -4 L21 -3.5 L18 -6Z",
+        shade(-10,-3,["#7bfff2","#1d9fae","#064663"]),.8,"#a1faff");
+      paint("M20 -8 L19 -6 M23 -9 L21 -6",null,.85,"#e2ffff");
+      paint("M28 -4 L30 -1 L27 -1",null,.7,"#467481");
+      paint("M28 4 C21 17 -2 12 -1 -14",null,2.9,dark);
+      paint("M28 4 C21 17 -2 12 -1 -14",null,.65,"#7294a4");
+      paint("M24 4 A3.4 3.4 0 1 0 30.8 4 A3.4 3.4 0 1 0 24 4",rubber,1);
+      paint("M26 4 L29 4",null,1.4,teal);
+    }
+    if(profile<1){
+      ctx.globalAlpha=1-profile;
+      paint("M3 -6 Q16 -3 29 -6",null,3,dark);
+      paint("M8 -12 Q18 -8 26 -13",null,1,"#567f95");
+    }
+    const mouth=ctx.getTransform().transformPoint({x:28,y:4});
     ctx.restore();
+    return mouth;
   }
 
   function arm(far,armed,aimReady) {
     ctx.save();
     const wave=Math.sin(phase*.5+(far?Math.PI:0));
     const stretch=Math.sin(reach*Math.PI);
-    const a=armed ? (far ? .36:.85)+harpoon.recoil*.19 :
+    const relaxed=armed ? (far ? .36:.85)+harpoon.recoil*.19 :
       (far ? .45:1.04)+wave*.16-stretch*.68-effort*.22;
-    joint(37,2,a);
+    const sweep=armed ? 1.18 : 1.85;
+    const spread=(far?-1:1)*(1-side)*Math.sign(roll);
+    const a=(relaxed*(1-glide*.62)*(1-tuck)+sweep*tuck)*side+spread*.55;
+    joint(37,2*side+spread*9,a);
     const suit=far?"#be770f":yellow(-8,7);
     paint("M-6 -4 Q-2 -11 8 -7 Q14 -5 25 -4 Q30 1 24 5 L13 5 Q-8 10 -6 -4Z",suit,1);
     paint("M-6 -3 Q-4 -9 3 -8 L7 -6 Q0 -3 2 6 Q-8 6 -6 -3Z",rubber,.7);
     paint("M6 -5 L8 4 M9 -5 L11 4",null,1.3,ink);
-    joint(24,0,armed ? -a+(far ? .28:-.13) : -.85+.15*wave+stretch*.53);
+    const bend=armed ? -a+(far ? .28:-.13) : -.85+.15*wave+stretch*.53;
+    joint(24,0,(bend*(1-tuck)-1.4*tuck)*(1-glide*.65)*side);
     paint("M-3 -4 Q5 -7 20 -3 L21 3 L2 5 Q-7 5 -3 -4Z",neoprene(-5,5),1);
     paint("M2 -4 Q7 -5 16 -3 L14 1 L4 2Z",suit,0);
     if(!far) paint("M14 -5 L19 -5 L19 4 L14 4Z",teal,1.2);
-    joint(23,0,armed ? (far?-.28:.13) : .08);
-    if(armed&&!far) harpoon.mount(aimReady);
+    joint(23,0,(armed ? (far?-.28:.13) : .08)*side);
+    if(armed&&!far) {
+      ctx.save();
+      ctx.translate(0,(1-side)*11);
+      harpoon.mount(aimReady);
+      ctx.restore();
+    }
     paint(armed ? "M-4 -3 L1 -5 Q6 -5 6 -2 L5 3 Q3 6 -5 3Z" :
       "M-4 -3 L2 -5 L6 -5 L5 -3 Q14 -3 11 1 Q8 5 -4 3Z",neoprene(-5,4),1);
     paint("M0 -3 L3 -3 M0 -1 L4 -1",null,.7,"#7da2aa");
     ctx.restore();
   }
 
-  function draw(dt, vx, vy, direction) {
+  function draw(dt, vx, vy) {
     const speed = Math.min(1,Math.hypot(vx,vy)/220);
     effort += (speed-effort)*(1-Math.exp(-6*dt));
     phase += dt*(2.2+effort*6);
     pitch += (Math.atan2(vy,Math.abs(vx)+70)*.91-pitch)*(1-Math.exp(-7*dt));
     reach = Math.max(0,reach-dt*2);
     const bob = Math.sin(breath*2.56)*2.6;
-    // Shorten the silhouette through the turn, keeping the mask round.
-    yaw += Math.max(-dt*8,Math.min(dt*8,direction-yaw));
-    const flip = yaw < 0 ? -1 : 1;
-    const length = 1-.72*(1-yaw*yaw);
-    const turning = 1-Math.abs(yaw);
+    const rolled=roll<0;
+    const rotation=Math.PI*smooth(.04,.69,progress);
+    const trim=(pitch+.034*Math.sin(phase))*(1-smooth(0,.35,progress)+smooth(.72,1,progress));
     ctx.save();
-    ctx.translate(state.x,state.y+bob);
-    ctx.scale(flip,1);
-    ctx.rotate(pitch+.034*Math.sin(phase));
+    ctx.translate(state.x,state.y+bob+10*tuck);
+    ctx.scale(facingSide,1);
+    ctx.rotate(rotation);
+    // Rotate about the folded body's centre. Roll onto the stomach as the fins extend.
+    if(rolled) ctx.scale(1,-1);
+    ctx.rotate(trim);
+    ctx.translate(-14*tuck,-13*tuck*side);
     ctx.lineJoin = "round";
     ctx.lineCap="round";
     const armed=state.equipped==="harpoon";
-    ctx.save();
-    ctx.scale(length,1);
     leg(true);
     arm(true,armed);
     leg(false);
     torso();
-    ctx.restore();
-    ctx.save();
-    ctx.translate(59*(length-1),-turning*3);
-    if(turning>.65) {
-      // Front view at the middle of a reversal.
-      joint(58,-10,0);
-      paint("M-12 0 C-14 -20 14 -20 12 0 Q11 13 0 14 Q-11 13 -12 0Z",neoprene(-14,13),1);
-      paint("M-8 -10 Q0 -16 8 -10",null,2,gold);
-      paint("M-11 -5 Q0 -9 11 -5 L9 3 Q4 5 0 1 Q-4 5 -9 3Z",shade(-7,4,["#bdffff","#0ab5cf","#10405c"]),2);
-      paint("M-5 -4 L-8 0 M6 -4 L3 0",null,1.3,"white");
-      paint("M-4 6 L4 6 L3 10 L-3 10Z",teal,2);
-    } else head();
-    ctx.restore();
-    ctx.scale(length,1);
-    arm(false,armed,yaw*direction>.93);
+    // The gun passes behind the head on the far side of the roll.
+    const behind=armed && rolled && side<.93;
+    if(behind) arm(false,armed,false);
+    const mouth=head();
+    if(!behind) arm(false,armed,progress===0);
     ctx.restore();
     breath += dt;
     if (breath > 2.45) {
       breath -= 2.45;
-      for(let i=0;i<7;i++) bubbles.push({x:state.x+flip*length*69*Math.cos(pitch),y:state.y+bob+69*Math.sin(pitch),age:-i*.065,r:1+Math.random()*3});
+      for(let i=0;i<7;i++) bubbles.push({x:mouth.x,y:mouth.y,age:-i*.065,r:1+Math.random()*3});
     }
     bubbles = bubbles.filter(b => (b.age+=dt)<2);
     ctx.save();
@@ -174,5 +213,10 @@ const diver = (() => {
     }
     ctx.restore();
   }
-  return {draw, grab(){reach=1;}, reset(){bubbles=[];harpoon.reset();}};
+  function drive(dt,direction) {
+    advanceTurn(dt,direction);
+    if (!progress) return 1;
+    return 1-.93*smooth(0,.19,progress)+1.2*smooth(.54,.8,progress)-.27*smooth(.8,1,progress);
+  }
+  return {draw,drive, grab(){reach=1;}, reset(direction=1){progress=tuck=glide=0; side=roll=1; facingSide=direction; bubbles=[];harpoon.reset();}};
 })();

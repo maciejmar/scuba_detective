@@ -1,4 +1,4 @@
-const CACHE = "scuba-dive-v4";
+const CACHE = "scuba-dive-v5";
 const FILES = ["./", "./index.html", "./style.css", "./game.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png",
   "./assets/reef.png", "./assets/deep.png", "./assets/wreck.png", "./harpoon.js", "./assets/harpoon.svg", "./storage.js", "./diver.js", "./wreck.js",
   "./assets/scroll.png", "./assets/compass.png", "./assets/tube.png", "./assets/key.png"];
