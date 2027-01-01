@@ -1,6 +1,6 @@
-const CACHE = "scuba-dive-v9";
+const CACHE = "scuba-dive-v10";
 const FILES = ["./", "./index.html", "./style.css", "./game.js", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png",
-  "./assets/reef.png", "./assets/deep.png", "./assets/wreck.png", "./shark.js", "./assets/shark.png", "./harpoon.js", "./assets/harpoon.svg", "./storage.js", "./diver.js", "./wreck.js",
+  "./assets/reef.png", "./assets/deep.png", "./assets/wreck.png", "./shark.js", "./assets/shark-2.png", "./harpoon.js", "./assets/harpoon.svg", "./storage.js", "./diver.js", "./wreck.js",
   "./assets/scroll.png", "./assets/compass.png", "./assets/tube.png", "./assets/key.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)).then(() => self.skipWaiting()));

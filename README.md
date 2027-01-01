@@ -24,7 +24,7 @@ Otwórz `http://127.0.0.1:8765`. W przeglądarce obsługującej PWA możesz zain
 - Płyń w prawo do wraku. Przy oświetlonym wejściu naciśnij E i poszukaj klucza. Wypłyń z kajuty przez lewą krawędź. Po prawej stronie wraku jest przejście do głębi.
 - Gra zapisuje pozycję, tlen, zebrane przedmioty i wybór narzędzia w IndexedDB. Przy pierwszym uruchomieniu odczytuje poprzedni zapis z `localStorage`, które służy również jako zapis awaryjny.
 
-Żółty nurek jest animowany w Canvas 2D przez `diver.js`. Rekin korzysta z oryginalnego `shark-1.png` skopiowanego do `assets/shark.png`. Animację ogona, płetwy i szczęki obsługuje `shark.js`. Grafiki tła i przedmiotów można ponownie wyodrębnić przez `tools/migrate_assets.py` z Pillow. Gra nie korzysta już z podglądu PSB.
+Żółty nurek jest animowany w Canvas 2D przez `diver.js`. Rekin korzysta z oryginalnego `shark-2.png` skopiowanego do `assets/shark-2.png`. Animację ogona, płetwy i szczęki obsługuje `shark.js`. Grafiki tła i przedmiotów można ponownie wyodrębnić przez `tools/migrate_assets.py` z Pillow. Gra nie korzysta już z podglądu PSB.
 
 Test logiki uruchom poleceniem `node tools/smoke.cjs`.
 

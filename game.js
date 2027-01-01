@@ -24,8 +24,10 @@ const objects = [
 ];
 
 const images = {harpoon:new Image()};
+images.shark=new Image();
+images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "shark", "scroll", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "scroll", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;

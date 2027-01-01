@@ -69,7 +69,7 @@ const shark = (() => {
     save();
     return true;
   }
-  // Pivot points in the original 852 × 488 artwork.
+  // Pivot points in the original 380 × 206 artwork.
   const sections={};
   function section(path,x,y,angle) {
     ctx.save();
@@ -83,32 +83,39 @@ const shark = (() => {
   function swim(jaw) {
     if(!images.shark.naturalWidth) return;
     ctx.save();
-    ctx.scale(.39,.39);
-    ctx.translate(-493,-277);
-    // Two spine joints transmit the stroke to the caudal fin.
+    ctx.scale(.87,.87);
+    ctx.translate(-220,-95);
+    // Exclude the atlas border and keep adjacent sections overlapping.
     ctx.save();
-    ctx.translate(316,263);
-    ctx.rotate(.106*Math.sin(beat));
-    ctx.translate(-316,-263);
-    section("M0 0 H142 V488 H0Z",135,248,.26*Math.sin(beat-.86));
-    section("M128 0 H331 V488 H128Z",0,0,0);
+    ctx.translate(140,94);
+    ctx.rotate(.10*Math.sin(beat));
+    ctx.translate(-140,-94);
+    section("M2 17 L24 24 L61 80 L72 90 L69 104 L46 145 L24 145 L40 101 L35 84Z",
+      61,96,.27*Math.sin(beat-.86));
+    section("M57 89 L85 83 L89 69 L102 73 L148 59 L148 137 L110 134 L110 118 L80 117 L73 101 L58 100Z",0,0,0);
     ctx.restore();
-    section("M314 0 H820 V323 L712 320 L609 326 L610 378 L490 375 L493 332 L415 351 L314 341Z",0,0,0);
-    section("M349 388 L415 347 L482 321 L501 334 L386 449 H348Z",
-      462,340,.13*Math.sin(beat*.68)-jaw*.17);
-    section("M486 342 L559 352 L572 449 H489Z",530,355,-.09*Math.sin(beat*.68));
-    // The inside of the mouth stays behind both rows of painted teeth.
+    section("M137 69 L179 55 L189 51 L187 1 Q211 4 234 51 L280 58 L331 73 L364 91 L364 102 L300 112 L293 133 L256 134 L225 154 L228 127 L207 123 L143 137 L137 113Z",0,0,0);
+    section("M168 151 L210 112 L229 106 L242 114 L226 122 L199 142Z",
+      225,115,.14*Math.sin(beat*.68)-jaw*.17);
+    // Hinge the lower jaw along the painted mouth line.
+    ctx.translate(300,111);
     if(jaw>0){
-      ctx.fillStyle="#401c22";
-      ctx.beginPath();
-      ctx.moveTo(607,326);
-      ctx.lineTo(667,318);
-      ctx.lineTo(647,334+38*jaw);
-      ctx.closePath();
-      ctx.fill();
+      ctx.save();
+      ctx.scale(1,jaw);
+      ctx.fillStyle="#411929";
+      ctx.fill(new Path2D("M-4 -1 L51 -9 L34 25 L-4 13Z"));
+      ctx.fillStyle="#f5eee0";
+      for(let i=8;i<45;i+=6){
+        ctx.save();
+        ctx.translate(i,-i*.16);
+        ctx.fill(new Path2D("M0 0 L3 7 L6 -1Z"));
+        ctx.restore();
+      }
+      ctx.restore();
     }
-    section("M581 331 L616 325 L649 326 L694 332 L719 359 L609 392 L578 356Z",
-      602,330,.52*jaw);
+    ctx.rotate(.67*jaw);
+    ctx.translate(-300,-111);
+    section("M281 112 L304 111 L341 105 L360 99 L337 118 L305 135 L279 132Z",0,0,0);
     ctx.restore();
   }
   function draw(){
