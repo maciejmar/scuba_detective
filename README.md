@@ -36,3 +36,5 @@ Pozostały zagadki, crafting, kolejni przeciwnicy, więcej miejsc i fabuła. Pie
 
 Zapis jest lokalny dla przeglądarki i urządzenia. Wyczyszczenie danych strony usuwa postęp.
 
+Wdrożenie produkcyjne opisuje [konfiguracja GitHub Actions i Nginx](deploy/README.md).
+
