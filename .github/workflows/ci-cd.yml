@@ -21,6 +21,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tools/smoke.cjs
+      - run: python3 -m unittest discover -s tools -p test_captain.py
       - run: node tools/build-release.cjs "$GITHUB_SHA" "$RUNNER_TEMP/scuba-site"
 
   deploy:
