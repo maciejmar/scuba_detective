@@ -16,7 +16,7 @@ const rooms = {
 
 const objects = [
   { id: "harpoon", room: "reef", x: 535, y: 363, label: "Harpun", image: "harpoon", size: 106 },
-  { id: "scroll", room: "reef", x: 810, y: 543, label: "Dziennik kapitana", image: "scroll", size: 76 },
+  { id: "scroll", room: "reef", x: 810, y: 543, label: "Mapa kapitana", image: "captain-map", size: 76 },
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
   { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
   { id: "key", room: "cabin", x: cabinKey.x, y: cabinKey.y, label: "Klucz do głębi", image: "key", size: 85 },
@@ -28,7 +28,7 @@ const images = {harpoon:new Image()};
 images.shark=new Image();
 images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "cabin-props", "stone-trench", "gill-captain", "boulder", "hammer", "scroll", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "cabin-props", "stone-trench", "gill-captain", "boulder", "hammer", "captain-map", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;
@@ -51,7 +51,7 @@ function load(saved) {
       hp: Number.isInteger(saved.hp) && saved.hp>=0 && saved.hp<=3 ? saved.hp : 3,
       sharkHP: Number.isInteger(saved.sharkHP) && saved.sharkHP>=0 && saved.sharkHP<=6 ? saved.sharkHP : 6,
       spears: Array.isArray(saved.spears) ? saved.spears.slice(0,3) : [],
-      equipped: saved.collected.includes(saved.equipped) ? saved.equipped : null,
+      equipped: saved.equipped!=="scroll" && saved.collected.includes(saved.equipped) ? saved.equipped : null,
       x: Math.max(75, Math.min(W - 75, Number(saved.x) || 370)),
       y: Math.max(115, Math.min(H - 85, Number(saved.y) || 495)),
       oxygen: Math.max(1, Math.min(100, Number(saved.oxygen) || 100)),
@@ -374,12 +374,20 @@ function updateUI() {
     const object = objects.find((entry) => entry.id === id);
     if (!object) continue;
     const card = document.createElement("button");
-    card.setAttribute("aria-pressed",String(state.equipped===id));
-    card.onclick=()=>{
-      state.equipped=state.equipped===id?null:id;
-      updateUI();
-      save();
-    };
+    if(id==="scroll"){
+      card.setAttribute("aria-haspopup","dialog");
+      card.onclick=()=>{
+        held.clear();
+        $("captain-map").showModal();
+      };
+    } else {
+      card.setAttribute("aria-pressed",String(state.equipped===id));
+      card.onclick=()=>{
+        state.equipped=state.equipped===id?null:id;
+        updateUI();
+        save();
+      };
+    }
     const img = document.createElement("img");
     img.src = images[object.image].src;
     img.alt = "";
@@ -391,7 +399,6 @@ function updateUI() {
   $("detail").textContent=({
     hammer:"Młotek znaleziony pod skałą w głębi.",
     harpoon:"Płyń w kierunku celu. Strzelaj klawiszem F, spacją lub przyciskiem Strzał. Na rafie czeka tarcza.",
-    scroll:"Dziennik • W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz.",
     compass:"Kompas wskazuje na ekranie pierwsze nieodnalezione znalezisko.",
     tube:"Luneta rozjaśnia otoczenie nurka.",
     key:"Klucz automatycznie otwiera drogę na wschód od wraku.",
@@ -508,7 +515,7 @@ $("rematch").addEventListener("click",()=>{
   showMessage("Rekin wrócił do wraku.",1.5);
 });
 document.addEventListener("keydown", (event) => {
-  if(resetting || !state.hp || captainChat.open) return;
+  if(resetting || !state.hp || captainChat.open || $("captain-map").open) return;
   if(event.code==="KeyL" && !event.repeat) startKick("key");
   const strike={KeyJ:"left",KeyK:"right"}[event.code];
   if(strike && !event.repeat) attack(strike);
