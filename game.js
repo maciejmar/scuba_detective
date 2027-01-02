@@ -40,6 +40,8 @@ for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "
 
 images["ancient-arch"] = new Image();
 images["ancient-arch"].src = "assets/ancient-arch.webp";
+images["sea-nymph"] = new Image();
+images["sea-nymph"].src = "assets/sea-nymph.webp";
 
 function initialState() {
   return { hp:3, rockMoved:false, marineHP:{}, sharkHP:6, spears:[], room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
@@ -155,12 +157,17 @@ const captainNear=()=>{
   return state.room==="deep" && captainDistance<130 &&
     (!rockNear() || captainDistance<Math.hypot(state.x-(rock.x-126),state.y-rock.y));
 };
+const nymph = {x:462, floor:706, height:223};
+const nymphNear = () => state.room==="arch" &&
+  Math.hypot((state.x-nymph.x)*1.25, state.y-(nymph.floor-nymph.height*.53))<135;
+
 function interact() {
   if(!ready || resetting || !state.hp || shove || captainChat.open || !$("inventory").hidden) return;
   if(captainNear() && !itemNear()) {
     captainChat.show();
     return;
   }
+  if(nymphNear()) { captainChat.show("nymph"); return; }
   if(rockNear()) { startShove(); return; }
   if(hatchNear()) { moveTo("cabin",150); return; }
   const item = itemNear();
@@ -310,6 +317,7 @@ function draw(time,dt) {
       if(captainNear() && !shove) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
     }
   }
+  if(state.room==="arch") drawNymph(time);
   if(state.room==="wreck") drawLabel(hatchNear()?"E · Wejdź do kajuty":"Kajuta kapitana",cabinHatch.x,cabinHatch.y-94);
   if(state.equipped==="tube") {
     const light=ctx.createRadialGradient(state.x,state.y,20,state.x,state.y,280);
@@ -341,6 +349,21 @@ function draw(time,dt) {
   if (atBase()) drawLabel("E · Uzupełnij tlen", 130, 414);
   if (rooms[state.room].left) drawLabel("◀ " + rooms[rooms[state.room].left].name, 105, 105);
   if (rooms[state.room].right) drawLabel(rooms[rooms[state.room].right].name + " ▶", W - 108, 105);
+}
+
+function drawNymph(time) {
+  const sprite=images["sea-nymph"];
+  if(!sprite.complete || !sprite.naturalWidth) return;
+  const {x,floor,height}=nymph;
+  const width=height*sprite.naturalWidth/sprite.naturalHeight;
+  worldShadows.castEllipse(x+8,floor+3,width*.64,14,.47);
+  ctx.save();
+  // Keep the feet planted as the current shifts her upper body.
+  ctx.transform(1,0,Math.sin(time*.0016)*.014,1,x,floor);
+  ctx.drawImage(sprite,-width/2,-height,width,height);
+  ctx.restore();
+  worldShadows.onSurface(x,floor-height*.57,width*.34,29);
+  if(nymphNear()) drawLabel("E · Porozmawiaj z nimfą",x,floor-height-13);
 }
 
 function drawBoulder(time){

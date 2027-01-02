@@ -63,5 +63,19 @@ class CaptainDialogueTest(unittest.TestCase):
         self.assertEqual(grammar["cue"], captain.CUES[0])
 
 
+    def test_nymph_uses_her_own_voice_and_has_no_captain_progress(self):
+        assessment = {"english": True, "correction": "", "outside": "",
+                      "reply": "The Ancient Arch is my home."}
+        with patch.object(captain, "ask_model", return_value=assessment) as model:
+            line = captain.nymph_reply("Who are you?", [])
+        self.assertIn("Ancient Arch", line["reply"])
+        self.assertIn("sea nymph", model.call_args.args[0])
+        self.assertFalse(line["finished"])
+        self.assertFalse(captain.DATABASE.exists())
+        outside = captain.nymph_reply("What is the weather in New York right now?", [])
+        self.assertIn("this arch", outside["reply"])
+        self.assertIn("weather in New York", outside["reply"])
+
+
 if __name__ == "__main__":
     unittest.main()

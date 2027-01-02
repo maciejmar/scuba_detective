@@ -2,9 +2,9 @@
 
 const conversationPortraits = (() => {
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  const portraits = [
+  const profiles = [
     {
-      id:"portrait-captain", file:"assets/gill-captain.png",
+      speaker:"captain", id:"portrait-captain", file:"assets/gill-captain.png",
       crop:[248,40,348,406], mirrored:true, firstBlink:1020, interval:3800,
       eyes:[
         {x:354,y:165,width:25,height:9,angle:-.42,skin:"#795d4a",shadow:"#443930"},
@@ -12,7 +12,15 @@ const conversationPortraits = (() => {
       ],
     },
     {
-      id:"portrait-diver", file:"assets/diver-portrait.png",
+      speaker:"nymph", id:"portrait-captain", file:"assets/sea-nymph-portrait.webp",
+      mirrored:true, firstBlink:1450, interval:5100,
+      eyes:[
+        {x:179,y:95,width:32,height:13,angle:.10,skin:"#9a846e",shadow:"#534738"},
+        {x:232,y:102,width:24,height:10,angle:.26,skin:"#967d66",shadow:"#503f35"},
+      ],
+    },
+    {
+      speaker:"diver", id:"portrait-diver", file:"assets/diver-portrait.png",
       crop:[174,0,880,1027], mirrored:false, firstBlink:2780, interval:4400,
       eyes:[
         {x:424,y:365,width:73,height:23,angle:-.13,skin:"#a07155",shadow:"#684632"},
@@ -26,6 +34,7 @@ const conversationPortraits = (() => {
     return {...portrait,canvas,image,ctx:canvas.getContext("2d"),nextBlink:portrait.firstBlink};
   });
 
+  let portraits=[];
   let startTime=null, frame=0, open=false;
   function paintLid(ctx,eye,amount){
     if(amount<=0) return;
@@ -99,13 +108,19 @@ const conversationPortraits = (() => {
   }
 
   return {
-    start(){
+    start(speaker){
       open=true;
       startTime=null;
-      for(const portrait of portraits) portrait.nextBlink=portrait.firstBlink;
+      portraits=profiles.filter(profile=>profile.speaker===speaker || profile.speaker==="diver");
+      for(const portrait of portraits){
+        portrait.nextBlink=portrait.firstBlink;
+        portrait.lastAmount=null;
+        portrait.ctx.clearRect(0,0,portrait.canvas.width,portrait.canvas.height);
+      }
       if(reducedMotion.matches){
-        Promise.allSettled(portraits.map(p=>p.image.decode())).then(()=>{
-          if(open) render(performance.now());
+        const active=portraits;
+        Promise.allSettled(active.map(p=>p.image.decode())).then(()=>{
+          if(open && portraits===active) render(performance.now());
         });
       }else if(!frame) frame=requestAnimationFrame(render);
     },
