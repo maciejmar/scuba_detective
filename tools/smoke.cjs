@@ -18,7 +18,7 @@ function element(id) {
 }
 const context2d = {
   beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, clip() {}, clearRect() {}, drawImage() {}, fillRect() {}, strokeRect() {}, fillText() {}, save() {}, restore() {},
-  translate() {}, scale() {}, rotate() {}, measureText: (text) => ({ width: text.length * 10 }),
+  translate() {}, scale() {}, rotate() {}, transform() {}, measureText: (text) => ({ width: text.length * 10 }),
   createLinearGradient: () => ({ addColorStop() {} }),
 };
 const storage = new Map();
@@ -38,7 +38,7 @@ sandbox.worldShadows={floor(){},pickup(){},onSurface(){},boulder(){},castEllipse
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
 sandbox.cabinKey={x:543,y:514};
-for(const file of ["storage.js","sfx.js","marine.js","shark.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
+for(const file of ["storage.js","sfx.js","marine.js","shark.js","corals.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{
 assert.equal(vm.runInContext("ready",sandbox),true);
 vm.runInContext("frame(16)", sandbox);

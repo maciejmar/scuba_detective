@@ -19,7 +19,7 @@ const objects = [
   { id: "scroll", room: "reef", x: 810, y: 543, label: "Dziennik kapitana", image: "captain-map", size: 76,
     reading: { image: "captain-map-note.webp", text: "Zemsta jest słodka kapitanie Black. Nie chciałeś się z nami podzielić." } },
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
-  { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
+  { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 104 },
   { id: "wreck-parchment", room: "wreck", x: 670, y: 628, label: "Kawałek pergaminu", image: "wreck-parchment", size: 90,
     reading: { image: "wreck-parchment-note.webp", text: "W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz." } },
   { id: "key", room: "cabin", x: cabinKey.x, y: cabinKey.y, label: "Klucz do głębi", image: "key", size: 85 },
@@ -272,6 +272,7 @@ function drawBackground(time) {
     ctx.fillStyle = "#00101f79";
     ctx.fillRect(0, 0, W, H);
   }
+  corals.draw(room,time);
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, "#042b420a");
   grad.addColorStop(1, "#01122248");
