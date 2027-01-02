@@ -16,9 +16,12 @@ const rooms = {
 
 const objects = [
   { id: "harpoon", room: "reef", x: 535, y: 363, label: "Harpun", image: "harpoon", size: 106 },
-  { id: "scroll", room: "reef", x: 810, y: 543, label: "Mapa kapitana", image: "captain-map", size: 76 },
+  { id: "scroll", room: "reef", x: 810, y: 543, label: "Dziennik kapitana", image: "captain-map", size: 76,
+    reading: { image: "captain-map-note.webp", text: "Zemsta jest słodka kapitanie Black. Nie chciałeś się z nami podzielić." } },
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
   { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
+  { id: "wreck-parchment", room: "wreck", x: 670, y: 628, label: "Kawałek pergaminu", image: "wreck-parchment", size: 90,
+    reading: { image: "wreck-parchment-note.webp", text: "W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz." } },
   { id: "key", room: "cabin", x: cabinKey.x, y: cabinKey.y, label: "Klucz do głębi", image: "key", size: 85 },
   { id: "hammer", room: "deep", x: 572, y: 655, label: "Młotek", image: "hammer", size: 67 },
   { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 90 },
@@ -28,7 +31,7 @@ const images = {harpoon:new Image()};
 images.shark=new Image();
 images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "cabin-props", "stone-trench", "gill-captain", "boulder", "hammer", "captain-map", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "cabin-props", "stone-trench", "gill-captain", "boulder", "hammer", "captain-map", "compass", "tube", "wreck-parchment", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;
@@ -42,6 +45,7 @@ function load(saved) {
   try {
 
     if (!saved || !Object.hasOwn(rooms,saved.room) || !Array.isArray(saved.collected)) return initialState();
+    const equipped = objects.find(object => object.id === saved.equipped && !object.reading);
     return {
       room: saved.room,
       rockMoved:saved.rockMoved===true || saved.collected.includes("hammer"),
@@ -51,7 +55,7 @@ function load(saved) {
       hp: Number.isInteger(saved.hp) && saved.hp>=0 && saved.hp<=3 ? saved.hp : 3,
       sharkHP: Number.isInteger(saved.sharkHP) && saved.sharkHP>=0 && saved.sharkHP<=6 ? saved.sharkHP : 6,
       spears: Array.isArray(saved.spears) ? saved.spears.slice(0,3) : [],
-      equipped: saved.equipped!=="scroll" && saved.collected.includes(saved.equipped) ? saved.equipped : null,
+      equipped: equipped && saved.collected.includes(equipped.id) ? equipped.id : null,
       x: Math.max(75, Math.min(W - 75, Number(saved.x) || 370)),
       y: Math.max(115, Math.min(H - 85, Number(saved.y) || 495)),
       oxygen: Math.max(1, Math.min(100, Number(saved.oxygen) || 100)),
@@ -374,11 +378,16 @@ function updateUI() {
     const object = objects.find((entry) => entry.id === id);
     if (!object) continue;
     const card = document.createElement("button");
-    if(id==="scroll"){
+    if(object.reading){
       card.setAttribute("aria-haspopup","dialog");
       card.onclick=()=>{
         held.clear();
-        $("captain-map").showModal();
+        const reader=$("item-reader");
+        const page=$("item-reader-page");
+        reader.setAttribute("aria-label",object.label);
+        page.alt=object.reading.text;
+        page.src=`assets/${object.reading.image}`;
+        reader.showModal();
       };
     } else {
       card.setAttribute("aria-pressed",String(state.equipped===id));
@@ -515,7 +524,7 @@ $("rematch").addEventListener("click",()=>{
   showMessage("Rekin wrócił do wraku.",1.5);
 });
 document.addEventListener("keydown", (event) => {
-  if(resetting || !state.hp || captainChat.open || $("captain-map").open) return;
+  if(resetting || !state.hp || captainChat.open || $("item-reader").open) return;
   if(event.code==="KeyL" && !event.repeat) startKick("key");
   const strike={KeyJ:"left",KeyK:"right"}[event.code];
   if(strike && !event.repeat) attack(strike);
