@@ -34,6 +34,7 @@ const sandbox = {
 vm.createContext(sandbox);
 sandbox.captainChat={open:false,show(){}};
 sandbox.harpoon={draw(){},fire(){},reset(){}};
+sandbox.worldShadows={floor(){},pickup(){},onSurface(){},boulder(){},castEllipse(){}};
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
 sandbox.cabinKey={x:543,y:514};

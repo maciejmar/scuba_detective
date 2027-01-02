@@ -287,12 +287,17 @@ function drawLabel(text, x, y, emphasized = false) {
 
 function draw(time,dt) {
   drawBackground(time);
+  const localObjects=objects.filter(o=>o.room===state.room&&!state.collected.includes(o.id)&&(o.id!=="hammer"||state.rockMoved));
+  worldShadows.floor(localObjects);
+  for(const object of localObjects) worldShadows.pickup(object,images[object.image]);
   marine.draw();
   if(state.room==="deep"){
     const captain=images["gill-captain"];
     if(captain.naturalWidth){
       const height=242*captain.naturalHeight/captain.naturalWidth;
+      worldShadows.castEllipse(395,708,113,22,.45);
       drawImage("gill-captain",268,716-height,242,height);
+      worldShadows.onSurface(445,630,56,30);
       if(captainNear() && !shove) drawLabel("E · Porozmawiaj z kapitanem",390,716-height-14);
     }
   }
@@ -305,8 +310,7 @@ function draw(time,dt) {
     ctx.fillRect(0,0,W,H);
   }
   if(state.room==="reef") drawStation(time);
-  for (const object of objects) {
-    if (object.room !== state.room || state.collected.includes(object.id) || (object.id==="hammer" && !state.rockMoved)) continue;
+  for (const object of localObjects) {
     const image = images[object.image];
     const ratio = image?.naturalWidth && image?.naturalHeight ? image.naturalWidth / image.naturalHeight : 1;
     const height = object.size / ratio;
@@ -322,7 +326,7 @@ function draw(time,dt) {
   diver.draw(dt,vx,vy,state.equipped==="harpoon",pushPose());
   shark.drawImpacts();
   if(state.equipped==="compass"){
-    const target=objects.find(o=>o.room===state.room&&!state.collected.includes(o.id)&&(o.id!=="hammer"||state.rockMoved));
+    const target=localObjects[0];
     if(target) drawLabel("◆ "+target.label,target.x,target.y+77);
   }
   if (atBase()) drawLabel("E · Uzupełnij tlen", 130, 414);
@@ -334,7 +338,9 @@ function drawBoulder(time){
   const x=rock.x+rockOffset();
   const sprite=images.boulder;
   const height=sprite.naturalWidth ? rock.width*sprite.naturalHeight/sprite.naturalWidth : 105;
+  worldShadows.boulder(x,rock.y,rock.width);
   drawImage("boulder",x-rock.width/2,rock.y-height+28,rock.width,height);
+  worldShadows.onSurface(x,rock.y-5,rock.width*.40,Math.min(24,height*.29));
   if(shove && shove.age>.43 && shove.age<1.6){
     ctx.save();
     ctx.fillStyle="#a5a58e";

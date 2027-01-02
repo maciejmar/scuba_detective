@@ -8,6 +8,7 @@ function drawWreck(time) {
     drawImage("wreck-detailed",(W-width)/2,H-46-height,width,height);
   } else drawImage("wreck",35,38,915,720);
   ctx.restore();
+  worldShadows.onSurface(cabinHatch.x,cabinHatch.y,110,65);
   beacon(cabinHatch.x,cabinHatch.y,time,.48);
 }
 function beacon(x,y,t,intensity=1) {
@@ -93,6 +94,7 @@ function drawCabin(time) {
 
   cabinShadow(525,684,151,28);
   cabinProp("desk",388,523,237);
+  worldShadows.onSurface(511,550,107,23);
   cabinProp("sheet",474,532,53,.42);
   cabinProp("book",562,500,49);
   cabinProp("bottle",419,465,35);
@@ -106,6 +108,7 @@ function drawCabin(time) {
   if(!state.collected.includes("key")) beacon(cabinKey.x,cabinKey.y,time,.30);
 }
 function drawStation(time) {
+  worldShadows.castEllipse(127,693,62,13,.44);
   ctx.save();
   ctx.translate(103,510);
   ctx.strokeStyle="#062236";
@@ -134,5 +137,6 @@ function drawStation(time) {
   ctx.fillStyle="#7effe2";
   ctx.fillRect(-6,-24,14,4);
   ctx.restore();
+  worldShadows.onSurface(105,501,27,42);
   drawLabel("Baza · O₂",103,583);
 }

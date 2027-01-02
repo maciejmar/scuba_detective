@@ -479,5 +479,8 @@ const diver = (() => {
     bubbles=[];
     harpoon.reset();
   }
-  return {draw,drive,warmUp,reset,attack,get fighting(){return !!strike;},grab(){reach=1;}};
+  function shadowPose() {
+    return {facing:facingSide,angle:rotation+pitch*(1-guard)-1.2*guard,phase,effort,tuck};
+  }
+  return {draw,drive,warmUp,reset,attack,shadowPose,get fighting(){return !!strike;},grab(){reach=1;}};
 })();
