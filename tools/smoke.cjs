@@ -56,6 +56,10 @@ vm.runInContext("state.x=cabinKey.x; state.y=cabinKey.y; interact(); moveTo('wre
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");
 vm.runInContext("state.x=850; state.y=576; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected.includes("treasure"), true);
+vm.runInContext("state.x=W+23; update(0,0)", sandbox);
+assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "arch");
+vm.runInContext("state.x=-23; update(0,0)", sandbox);
+assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");
 // A stationary diver takes exactly one damage per attack, even at 120 Hz.
 vm.runInContext("moveTo('wreck',200)",sandbox);
 for(const expected of [2,1,0]){

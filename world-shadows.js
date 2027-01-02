@@ -2,7 +2,7 @@
 
 const worldShadows = (() => {
   const silhouette = new WeakMap();
-  const floorLevels = {reef:692,wreck:700,cabin:701,deep:718};
+  const floorLevels = {reef:692,wreck:700,cabin:701,deep:718,arch:700};
   const body = new Path2D("M-18 -9 Q7 -14 24 -14 L25 -21 H-1 Q-9 -21 -7 -12 Q-24 -12 -22 5 L-6 10 H27 L40 6 L48 10 Q68 16 73 1 Q76 -13 63 -18 Q49 -21 44 -10 L36 -10 Q13 1 -18 -9Z");
   const leg = new Path2D("M8 -7 Q-17 -12 -43 -3 L-68 -2 L-79 -5 L-110 -12 L-114 3 L-78 7 L-57 6 L-36 11 L-5 10Z");
   const arm = new Path2D("M26 -3 Q39 -5 43 2 L58 12 L78 9 Q87 11 83 16 L57 21 Q48 21 41 13 L25 13Z");

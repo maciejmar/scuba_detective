@@ -71,7 +71,7 @@ const marine = (() => {
     return true;
   }
   function draw(){
-    const schoolCount={reef:3,wreck:2,deep:2,cabin:0}[state.room] ?? 0;
+    const schoolCount={reef:3,wreck:2,deep:2,arch:1,cabin:0}[state.room] ?? 0;
     for(let school=0;school<schoolCount;school++){
       const img=fish[school+(state.room==="deep"?1:0)];
       if(!img.naturalWidth) continue;

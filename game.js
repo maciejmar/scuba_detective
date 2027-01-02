@@ -11,7 +11,8 @@ const rooms = {
   reef: { name: "Rafa", background: "reef", left: null, right: "wreck" },
   wreck: { name: "Wrak", background: "reef", left: "reef", right: "deep" },
   cabin: { name: "Kajuta kapitana", background: "reef", left: "wreck", right: null },
-  deep: { name: "Głębia", background: "stone-trench", left: "wreck", right: null },
+  deep: { name: "Głębia", background: "stone-trench", left: "wreck", right: "arch" },
+  arch: { name: "Starożytny łuk", background: "ancient-arch", left: "deep", right: null },
 };
 
 const objects = [
@@ -24,7 +25,7 @@ const objects = [
     reading: { image: "wreck-parchment-note.webp", text: "W złotym świetle na burcie szukaj wejścia do kajuty. Tam zostawiłem klucz." } },
   { id: "key", room: "cabin", x: cabinKey.x, y: cabinKey.y, label: "Klucz do głębi", image: "key", size: 85 },
   { id: "hammer", room: "deep", x: 572, y: 655, label: "Młotek", image: "hammer", size: 67 },
-  { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 90 },
+  { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 81 },
 ];
 
 const images = {harpoon:new Image()};
@@ -36,6 +37,9 @@ for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "
   image.src = `assets/${name}.png`;
   images[name] = image;
 }
+
+images["ancient-arch"] = new Image();
+images["ancient-arch"].src = "assets/ancient-arch.webp";
 
 function initialState() {
   return { hp:3, rockMoved:false, marineHP:{}, sharkHP:6, spears:[], room: "reef", x: 370, y: 495, oxygen: 100, collected: [] };
@@ -181,7 +185,7 @@ function interact() {
 }
 
 function moveTo(room, x) {
-  if (room === "deep" && !state.collected.includes("key")) {
+  if (room === "deep" && state.room !== "arch" && !state.collected.includes("key")) {
     state.x = W - 82;
     vx = 0;
     showMessage("Przejście do głębi wymaga klucza z kajuty kapitana.", 3.5);
@@ -379,6 +383,7 @@ function updateUI() {
     const object = objects.find((entry) => entry.id === id);
     if (!object) continue;
     const card = document.createElement("button");
+    card.dataset.item = id;
     if(object.reading){
       card.setAttribute("aria-haspopup","dialog");
       card.onclick=()=>{

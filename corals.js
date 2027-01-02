@@ -13,15 +13,19 @@ const corals = (() => {
   };
   const gardens = {
     reef: [
-      {kind:"purple", x:230, y:727, width:114},
-      {kind:"fan", x:451, y:614, width:73},
-      {kind:"grass", x:824, y:684, width:53},
-      {kind:"anemone", x:1045, y:734, width:106},
+      {kind:"purple", x:171, y:712, width:102},
+      {kind:"fan", x:423, y:597, width:67},
+      {kind:"grass", x:779, y:678, width:53},
+      {kind:"anemone", x:1013, y:748, width:106},
     ],
     wreck: [
-      {kind:"grass", x:196, y:721, width:78},
-      {kind:"branches", x:504, y:724, width:88},
+      {kind:"grass", x:165, y:703, width:74},
+      {kind:"branches", x:428, y:649, width:68},
       {kind:"purple", x:1032, y:741, width:91},
+    ],
+    arch: [
+      {kind:"branches", x:102, y:396, width:58},
+      {kind:"fan", x:1031, y:546, width:60},
     ],
   };
 
