@@ -72,6 +72,7 @@ footer { padding: 8px 0; text-align: center; }
 .chat-bubble.player {align-self:flex-end;background:#29544d;border-bottom-right-radius:3px}
 .chat-compose {display:flex;gap:8px;align-items:flex-end;margin-top:6px}
 #captain-input {flex:1;min-width:0;background:#081c2c;color:inherit;font:inherit;border:1px solid #639eae;border-radius:12px 12px 3px 12px;padding:10px;resize:vertical}
+#captain-input[readonly] {background:#353b41;color:#d4d8dc;border-color:#788189;caret-color:transparent;cursor:wait}
 #captain-send {padding:10px 14px;background:#316c63;color:white;border:1px solid #8fc9bc;border-radius:8px}
 #captain-status {min-height:1.1em;font-size:.85rem;margin:.5rem 0 0;color:#d4d7a1}
 #captain-form[hidden] {display:none}
