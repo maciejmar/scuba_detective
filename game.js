@@ -19,7 +19,7 @@ const objects = [
   { id: "scroll", room: "reef", x: 810, y: 543, label: "Dziennik kapitana", image: "scroll", size: 76 },
   { id: "compass", room: "reef", x: 630, y: 619, label: "Kompas", image: "compass", size: 70 },
   { id: "tube", room: "wreck", x: 332, y: 620, label: "Mosiężna luneta", image: "tube", size: 84 },
-  { id: "key", room: "cabin", x: 785, y: 455, label: "Klucz do głębi", image: "key", size: 85 },
+  { id: "key", room: "cabin", x: cabinKey.x, y: cabinKey.y, label: "Klucz do głębi", image: "key", size: 85 },
   { id: "hammer", room: "deep", x: 572, y: 655, label: "Młotek", image: "hammer", size: 67 },
   { id: "treasure", room: "deep", x: 850, y: 576, label: "Skarb z głębi", image: "compass", size: 90 },
 ];
@@ -28,7 +28,7 @@ const images = {harpoon:new Image()};
 images.shark=new Image();
 images.shark.src="assets/shark-2.png";
 images.harpoon.src="assets/harpoon.svg";
-for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "stone-trench", "gill-captain", "boulder", "hammer", "scroll", "compass", "tube", "key"]) {
+for (const name of ["reef", "deep", "wreck", "wreck-detailed", "cabin-114256", "cabin-props", "stone-trench", "gill-captain", "boulder", "hammer", "scroll", "compass", "tube", "key"]) {
   const image = new Image();
   image.src = `assets/${name}.png`;
   images[name] = image;

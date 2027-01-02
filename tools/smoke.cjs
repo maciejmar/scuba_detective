@@ -36,6 +36,7 @@ sandbox.captainChat={open:false,show(){}};
 sandbox.harpoon={draw(){},fire(){},reset(){}};
 sandbox.diver={warmUp(){},drive(){return 1;},draw(){},grab(){},reset(){}};
 sandbox.drawStation=()=>{};
+sandbox.cabinKey={x:543,y:514};
 for(const file of ["storage.js","sfx.js","marine.js","shark.js","game.js"]) vm.runInContext(fs.readFileSync(file,"utf8"),sandbox);
 setImmediate(()=>{
 assert.equal(vm.runInContext("ready",sandbox),true);
@@ -50,7 +51,7 @@ vm.runInContext("moveTo('wreck', 66); moveTo('deep', 66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "wreck");
 vm.runInContext("state.x=cabinHatch.x; state.y=cabinHatch.y; interact() ", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room,"cabin");
-vm.runInContext("state.x=785; state.y=455; interact(); moveTo('wreck',650); moveTo('deep',66)", sandbox);
+vm.runInContext("state.x=cabinKey.x; state.y=cabinKey.y; interact(); moveTo('wreck',650); moveTo('deep',66)", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).room, "deep");
 vm.runInContext("state.x=850; state.y=576; interact()", sandbox);
 assert.equal(JSON.parse(storage.get("scuba-dive-pwa-v1")).collected.includes("treasure"), true);

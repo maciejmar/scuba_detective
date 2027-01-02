@@ -20,6 +20,58 @@ function beacon(x,y,t,intensity=1) {
   ctx.fillRect(x-82,y-82,164,164);
   ctx.restore();
 }
+const cabinKey = {x:543,y:514};
+const cabinFurniture = {
+  painting: [15,21,91,81],
+  lamp: [118,20,43,91],
+  map: [268,15,94,99],
+  crate: [13,108,83,71],
+  skull: [102,114,61,62],
+  candle: [166,113,36,72],
+  book: [207,114,63,76],
+  cabinet: [270,116,97,128],
+  bottle: [14,369,46,94],
+  sheet: [65,379,66,74],
+  desk: [233,244,135,102],
+  cushion: [177,490,105,66],
+  wheel: [281,427,89,124],
+};
+
+let furnitureAtlas;
+function cabinProp(name,x,y,width,foreshortening=1){
+  const source=images["cabin-props"];
+  if(!source?.complete || !source.naturalWidth) return;
+  if(!furnitureAtlas){
+    // Interpret the black backing of the imported sprite sheet as transparent.
+    const texture=document.createElement("canvas");
+    texture.width=source.naturalWidth;
+    texture.height=source.naturalHeight;
+    const pixels=texture.getContext("2d",{willReadFrequently:true});
+    pixels.drawImage(source,0,0);
+    const frame=pixels.getImageData(0,0,texture.width,texture.height);
+    for(let i=0;i<frame.data.length;i+=4){
+      const brightness=Math.max(frame.data[i],frame.data[i+1],frame.data[i+2]);
+      if(brightness<13) frame.data[i+3]*=Math.max(0,(brightness-4)/9);
+    }
+    pixels.putImageData(frame,0,0);
+    furnitureAtlas=texture;
+  }
+  const [sx,sy,sw,sh]=cabinFurniture[name];
+  ctx.drawImage(furnitureAtlas,sx,sy,sw,sh,x,y,width,width*sh/sw*foreshortening);
+}
+
+function cabinShadow(x,y,radius,depth){
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(1,depth/radius);
+  const shadow=ctx.createRadialGradient(0,0,1,0,0,radius);
+  shadow.addColorStop(0,"#050d11b5");
+  shadow.addColorStop(1,"#050d1100");
+  ctx.fillStyle=shadow;
+  ctx.fillRect(-radius,-radius,2*radius,2*radius);
+  ctx.restore();
+}
+
 function drawCabin(time) {
   ctx.fillStyle="#09191c";
   ctx.fillRect(0,0,W,H);
@@ -29,7 +81,29 @@ function drawCabin(time) {
   light.addColorStop(1,"#3d9bb400");
   ctx.fillStyle=light;
   ctx.fillRect(0,0,W,H);
-  if(!state.collected.includes("key")) beacon(785,460,time,.55);
+  cabinProp("painting",297,264,111);
+  cabinProp("map",585,291,94);
+
+  cabinShadow(663,594,91,18);
+  cabinProp("cabinet",607,407,144);
+
+  cabinShadow(289,650,94,23);
+  cabinProp("crate",228,545,126);
+  cabinProp("skull",245,520,49);
+
+  cabinShadow(525,684,151,28);
+  cabinProp("desk",388,523,237);
+  cabinProp("sheet",474,532,53,.42);
+  cabinProp("book",562,500,49);
+  cabinProp("bottle",419,465,35);
+  cabinProp("lamp",448,455,39);
+  cabinProp("candle",395,496,21);
+
+  cabinShadow(710,674,93,26);
+  cabinProp("wheel",651,535,86);
+  cabinProp("cushion",724,632,95);
+
+  if(!state.collected.includes("key")) beacon(cabinKey.x,cabinKey.y,time,.30);
 }
 function drawStation(time) {
   ctx.save();
