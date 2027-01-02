@@ -55,6 +55,10 @@ const sfx = (() => {
       breath(2050,start,.07,.19,.85);
       sweep("triangle",380,72,start,.17,.24);
       breath(720,start+.025,.22,.12,.65);
+    } else if(kind==="bubble"){
+      const pitch=360+Math.random()*180;
+      sweep("sine",pitch,pitch*1.65,start,.1,.047);
+      breath(850,start+.008,.075,.026,1.3);
     } else if(kind==="hurt"){
       // A low falling, breathy grunt filtered through the diver's regulator.
       sweep("sawtooth",158,91,start,.38,.28,420);

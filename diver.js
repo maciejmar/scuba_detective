@@ -44,6 +44,8 @@ const diver = (() => {
     hips=1-2*smooth(.86,1.62,t);
   }
   let bubbles = [];
+  const bubbleSoundInterval=()=>Math.random()<.5 ? 3 : 5;
+  let bubblesUntilSound=bubbleSoundInterval();
   let strike=null, wind=0, extension=0, guard=0, lean=0;
   let queued=null;
   let spin=0, sweepLeg=0;
@@ -433,10 +435,16 @@ const diver = (() => {
       breath -= 2.45;
       for(let i=0;i<7;i++) bubbles.push({x:mouth.x,y:mouth.y,age:-i*.065,r:1+Math.random()*3});
     }
-    bubbles = bubbles.filter(b => (b.age+=dt)<2);
+    bubbles = bubbles.filter(b => b.age+dt<2);
     ctx.save();
     for(const b of bubbles) {
+      const previousAge=b.age;
+      b.age+=dt;
       if(b.age<0) continue;
+      if(previousAge<=0 && b.age>0 && --bubblesUntilSound===0){
+        sfx.play("bubble");
+        bubblesUntilSound=bubbleSoundInterval();
+      }
       ctx.globalAlpha = .68*(1-b.age/2);
       ctx.strokeStyle="#caffff";
       ctx.lineWidth=1;
@@ -477,6 +485,7 @@ const diver = (() => {
     finTrailClock=0;
     queued=null;
     bubbles=[];
+    bubblesUntilSound=bubbleSoundInterval();
     harpoon.reset();
   }
   function shadowPose() {
